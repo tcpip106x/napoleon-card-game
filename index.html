@@ -1,0 +1,2681 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>拿破崙 Napoleon｜單人撲克牌遊戲</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  :root {
+    --felt-deep: #0c3526;
+    --felt-mid: #14503a;
+    --felt-bright: #1c6b4d;
+    --wood-dark: #2a1810;
+    --wood-mid: #4a2a19;
+    --brass: #d9b25f;
+    --brass-bright: #f2d488;
+    --ivory: #fcfaf4;
+    --ivory-edge: #e5dfd0;
+    --ink: #1b222a;
+    --crimson: #be2633;
+    --panel-bg: rgba(10, 29, 22, 0.88);
+    --panel-border: rgba(217, 178, 95, 0.34);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+    background: var(--wood-dark);
+    color: #f6f1e3;
+  }
+
+  .serif-title {
+    font-family: "Noto Serif TC", "Songti TC", Georgia, "Times New Roman", serif;
+  }
+
+  /* Layered emerald felt table with subtle woven grain and warm wood rim */
+  .table-shell {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 85% 75% at 50% 44%, #1f7454 0%, #14503a 52%, #0a2d20 88%, #071e15 100%);
+    box-shadow: inset 0 0 0 6px var(--wood-mid), inset 0 0 0 8px rgba(217, 178, 95, 0.25), inset 0 0 90px rgba(0, 0, 0, 0.62);
+  }
+
+  .table-shell::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.08;
+    background-image:
+      repeating-linear-gradient(45deg, #fff 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(-45deg, #000 0 1px, transparent 1px 5px);
+  }
+
+  /* Subtle center compass ellipse */
+  .table-ring {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    transform: translate(-50%, -50%);
+    width: min(68vw, 560px);
+    height: min(44vh, 300px);
+    border-radius: 50%;
+    border: 1.5px solid rgba(217, 178, 95, 0.22);
+    box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.22);
+    pointer-events: none;
+  }
+  .table-ring::after {
+    content: "";
+    position: absolute;
+    inset: 12px;
+    border-radius: 50%;
+    border: 1px dashed rgba(217, 178, 95, 0.14);
+  }
+
+  /* Top status bar */
+  .top-bar {
+    position: relative;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+    background: linear-gradient(180deg, rgba(16, 11, 8, 0.88) 0%, rgba(16, 11, 8, 0.56) 100%);
+    border-bottom: 1px solid rgba(217, 178, 95, 0.22);
+    backdrop-filter: blur(8px);
+    flex-shrink: 0;
+  }
+
+  .hud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(12, 36, 27, 0.82);
+    border: 1px solid rgba(217, 178, 95, 0.28);
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(217, 178, 95, 0.24);
+    color: #f5eedc;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+    white-space: nowrap;
+  }
+  .icon-btn:hover {
+    background: rgba(217, 178, 95, 0.2);
+    border-color: rgba(217, 178, 95, 0.55);
+  }
+  .icon-btn:active {
+    transform: scale(0.96);
+  }
+
+  /* Play area */
+  .play-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  /* Player seat badges */
+  .seat {
+    position: absolute;
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: transform 0.25s ease;
+  }
+
+  .seat-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 11px;
+    border-radius: 14px;
+    background: rgba(9, 27, 20, 0.82);
+    border: 1.5px solid rgba(217, 178, 95, 0.24);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
+    backdrop-filter: blur(6px);
+    min-width: 112px;
+    transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
+  }
+
+  .seat.is-active .seat-card {
+    border-color: var(--brass-bright);
+    box-shadow: 0 0 0 3px rgba(242, 212, 136, 0.28), 0 10px 26px rgba(0, 0, 0, 0.45);
+    transform: translateY(-2px);
+  }
+
+  .seat.is-napoleon .seat-card {
+    background: linear-gradient(135deg, rgba(46, 33, 12, 0.92), rgba(19, 36, 26, 0.9));
+    border-color: rgba(242, 212, 136, 0.65);
+  }
+
+  .seat.is-secretary-revealed .seat-card {
+    background: linear-gradient(135deg, rgba(35, 42, 18, 0.92), rgba(16, 38, 28, 0.9));
+    border-color: rgba(168, 218, 124, 0.65);
+  }
+
+  .avatar {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+    color: #16181a;
+    flex-shrink: 0;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    box-shadow: inset 0 -2px 5px rgba(0, 0, 0, 0.25);
+  }
+
+  .role-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .role-napoleon { background: #e8be5a; color: #2b1a04; }
+  .role-secretary { background: #9fd87a; color: #12290a; }
+  .role-secretary-hidden { background: rgba(242, 212, 136, 0.2); color: #f6dc8d; border: 1px solid rgba(242, 212, 136, 0.55); }
+  .role-ally { background: rgba(120, 178, 214, 0.24); color: #c7e6fa; border: 1px solid rgba(120, 178, 214, 0.4); }
+
+  /* Speech / action toast near seat */
+  .seat-bubble {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(252, 250, 244, 0.96);
+    color: #1d262b;
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
+    animation: popIn 0.18s ease-out;
+    white-space: nowrap;
+  }
+  .seat-bubble.is-pass {
+    background: rgba(20, 32, 27, 0.88);
+    color: #cfd8d3;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  .seat-bubble.is-win {
+    background: linear-gradient(135deg, #f3d27d, #d6a43e);
+    color: #271804;
+  }
+
+  /* Mini card backs stacked under AI seat */
+  .mini-backs {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 18px;
+  }
+  .mini-back {
+    width: 12px;
+    height: 17px;
+    border-radius: 2.5px;
+    margin-left: -7px;
+    background:
+      repeating-linear-gradient(45deg, #7f1d28 0 2px, #a52735 2px 4px);
+    border: 1px solid #f7efe0;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.35);
+  }
+  .mini-back:first-child { margin-left: 0; }
+
+  /* Playing card styles */
+  .pcard {
+    --cw: 72px;
+    --ch: 102px;
+    position: relative;
+    width: var(--cw);
+    height: var(--ch);
+    border-radius: 8px;
+    background: linear-gradient(165deg, #ffffff 0%, #faf6eb 72%, #efe8d8 100%);
+    border: 1px solid #d5ccb8;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 4px 5px;
+    flex-shrink: 0;
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, filter 0.16s ease, border-color 0.16s ease;
+  }
+  .pcard.is-red { color: var(--crimson); }
+
+  .pcard.is-trump {
+    border-color: #d6a43e;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.34), inset 0 0 0 1px rgba(217, 178, 95, 0.55);
+  }
+
+  .pcard.is-secretary-card {
+    border-color: #c8961f;
+    box-shadow: 0 0 0 2px rgba(242, 212, 136, 0.72), 0 6px 16px rgba(0, 0, 0, 0.38);
+  }
+
+  .pcard.is-score .score-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #d89b1c;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
+  }
+
+  .pcard.is-bower::after {
+    content: attr(data-bower);
+    position: absolute;
+    right: 3px;
+    bottom: 2px;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 0 3px;
+    border-radius: 3px;
+    background: #2b1d05;
+    color: #f4d37e;
+    line-height: 1.3;
+  }
+
+  .pcard-corner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 0.95;
+    width: fit-content;
+  }
+  .pcard-rank {
+    font-size: calc(var(--cw) * 0.245);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    font-family: Georgia, "Times New Roman", serif;
+  }
+  .pcard-suit-sm {
+    font-size: calc(var(--cw) * 0.21);
+    line-height: 1;
+    margin-top: 1px;
+  }
+  .pcard-center {
+    position: absolute;
+    left: 50%;
+    top: 53%;
+    transform: translate(-50%, -50%);
+    font-size: calc(var(--cw) * 0.48);
+    line-height: 1;
+    opacity: 0.94;
+    pointer-events: none;
+  }
+  .pcard-center.is-face {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--cw) * 0.36);
+    font-weight: 800;
+    font-family: Georgia, serif;
+    width: calc(var(--cw) * 0.62);
+    height: calc(var(--ch) * 0.56);
+    border-radius: 5px;
+    border: 1px solid currentColor;
+    opacity: 0.9;
+    background: rgba(217, 178, 95, 0.08);
+  }
+  .pcard-corner-br {
+    align-self: flex-end;
+    transform: rotate(180deg);
+  }
+
+  .pcard-back {
+    --cw: 48px;
+    --ch: 68px;
+    width: var(--cw);
+    height: var(--ch);
+    border-radius: 6px;
+    background:
+      linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 50%),
+      repeating-linear-gradient(45deg, #7d1b25 0 4px, #9d2331 4px 8px);
+    border: 2px solid #f7efe0;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+  }
+
+  /* Hand card interactive states */
+  .hand-wrap {
+    position: relative;
+    z-index: 22;
+    flex-shrink: 0;
+    padding: 4px 10px 10px;
+    background: linear-gradient(0deg, rgba(7, 22, 16, 0.92) 0%, rgba(7, 22, 16, 0.55) 68%, transparent 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hand-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+    max-width: 1040px;
+    padding: 18px 14px 4px;
+    overflow-x: auto;
+    overflow-y: visible;
+    scrollbar-width: none;
+  }
+  .hand-row::-webkit-scrollbar { display: none; }
+
+  .hand-card-slot {
+    position: relative;
+    transition: margin 0.15s ease, transform 0.15s ease;
+    cursor: pointer;
+  }
+  .hand-card-slot:first-child { margin-left: 0 !important; }
+
+  .hand-card-slot.is-playable:hover {
+    z-index: 50 !important;
+  }
+  .hand-card-slot.is-playable:hover .pcard {
+    transform: translateY(-16px) scale(1.04);
+    box-shadow: 0 14px 26px rgba(0, 0, 0, 0.48), 0 0 0 2px rgba(242, 212, 136, 0.65);
+  }
+  .hand-card-slot.is-selected {
+    z-index: 60 !important;
+  }
+  .hand-card-slot.is-selected .pcard {
+    transform: translateY(-20px) scale(1.06);
+    border-color: var(--brass-bright);
+    box-shadow: 0 16px 28px rgba(0, 0, 0, 0.52), 0 0 0 3px var(--brass-bright);
+  }
+  .hand-card-slot.is-disabled {
+    cursor: not-allowed;
+  }
+  .hand-card-slot.is-disabled .pcard {
+    filter: brightness(0.62) saturate(0.55);
+  }
+
+  /* Center trick area */
+  .trick-zone {
+    position: absolute;
+    left: 50%;
+    top: 47%;
+    transform: translate(-50%, -50%);
+    width: min(76vw, 440px);
+    height: min(44vh, 270px);
+    z-index: 12;
+    pointer-events: none;
+  }
+
+  .trick-card-holder {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    transition: all 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: cardDrop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .trick-card-holder.is-winner .pcard {
+    box-shadow: 0 0 0 3px #f5d376, 0 0 24px rgba(245, 211, 118, 0.72), 0 10px 24px rgba(0, 0, 0, 0.55);
+    transform: scale(1.07);
+  }
+  .trick-winner-tag {
+    position: absolute;
+    left: 50%;
+    top: -16px;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #f5d681, #d49f35);
+    color: #271804;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 1px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+  }
+
+  /* Human seat strip above hand */
+  .player-strip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    max-width: 960px;
+    font-size: 12px;
+  }
+
+  /* Action panels (Bidding, Kitty, Secretary) */
+  .action-dock {
+    position: absolute;
+    left: 50%;
+    top: 43%;
+    transform: translate(-50%, -50%);
+    z-index: 40;
+    width: min(94vw, 480px);
+    max-height: calc(100% - 24px);
+    overflow-y: auto;
+    background: var(--panel-bg);
+    border: 1.5px solid var(--panel-border);
+    border-radius: 18px;
+    padding: 14px 16px;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62);
+    backdrop-filter: blur(12px);
+    animation: popIn 0.2s ease-out;
+  }
+
+  .kitty-dock {
+    position: relative;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 14px;
+    background: var(--panel-bg);
+    border: 1.5px solid rgba(242, 212, 136, 0.45);
+    border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(5, 16, 12, 0.72);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    animation: fadeIn 0.18s ease-out;
+  }
+
+  .modal-panel {
+    width: min(94vw, 480px);
+    max-height: 90dvh;
+    overflow-y: auto;
+    background: linear-gradient(170deg, rgba(16, 48, 35, 0.97) 0%, rgba(10, 29, 22, 0.98) 100%);
+    border: 1.5px solid rgba(217, 178, 95, 0.46);
+    border-radius: 22px;
+    padding: 22px 24px;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .seg-group {
+    display: grid;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    padding: 4px;
+  }
+  .seg-btn {
+    padding: 8px 10px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #d6e0da;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+    border: 1px solid transparent;
+  }
+  .seg-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+  .seg-btn.is-active {
+    background: linear-gradient(135deg, #edd082, #cf9d3b);
+    color: #241604;
+    font-weight: 800;
+    box-shadow: 0 4px 12px rgba(212, 162, 60, 0.35);
+  }
+
+  .primary-btn {
+    background: linear-gradient(135deg, #f3d584 0%, #d49f35 100%);
+    color: #241604;
+    font-weight: 800;
+    border: none;
+    border-radius: 12px;
+    padding: 11px 20px;
+    font-size: 15px;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(212, 159, 53, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  .primary-btn:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+  .primary-btn:active:not(:disabled) { transform: scale(0.98); }
+  .primary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .secondary-btn {
+    background: rgba(255, 255, 255, 0.09);
+    color: #f4eee0;
+    font-weight: 700;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .secondary-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
+
+  /* Banner toast at center-top of stage */
+  .phase-banner {
+    position: absolute;
+    left: 50%;
+    top: 10px;
+    transform: translateX(-50%);
+    z-index: 35;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(9, 25, 19, 0.88);
+    border: 1px solid rgba(242, 212, 136, 0.42);
+    color: #f7e6b2;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+    white-space: nowrap;
+    max-width: 92vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Dramatic reveal overlay */
+  .reveal-flash {
+    position: fixed;
+    left: 50%;
+    top: 32%;
+    transform: translate(-50%, -50%);
+    z-index: 90;
+    padding: 12px 26px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(46, 33, 10, 0.96), rgba(16, 42, 29, 0.96));
+    border: 2px solid var(--brass-bright);
+    box-shadow: 0 18px 46px rgba(0,0,0,0.65), 0 0 36px rgba(242, 212, 136, 0.35);
+    text-align: center;
+    pointer-events: none;
+    animation: revealPop 1.9s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
+  }
+
+  /* Side drawer for trick history */
+  .history-drawer {
+    position: fixed;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 95;
+    width: min(92vw, 350px);
+    background: rgba(10, 29, 22, 0.97);
+    border-left: 1.5px solid rgba(217, 178, 95, 0.38);
+    box-shadow: -16px 0 42px rgba(0,0,0,0.58);
+    display: flex;
+    flex-direction: column;
+    backdrop-filter: blur(12px);
+    animation: slideInRight 0.2s ease-out;
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: translate(-50%, -46%) scale(0.95); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes cardDrop {
+    from { opacity: 0; transform: translate(-50%, -50%) scale(0.84) translateY(-10px); }
+    to { opacity: 1; transform: translate(-50%, -50%) scale(1) translateY(0); }
+  }
+  @keyframes revealPop {
+    0% { opacity: 0; transform: translate(-50%, -44%) scale(0.88); }
+    15% { opacity: 1; transform: translate(-50%, -50%) scale(1.03); }
+    24% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -56%) scale(0.96); }
+  }
+  @keyframes slideInRight {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+
+  /* Responsive tweaks for compact mobile screens */
+  @media (max-width: 640px) {
+    .top-bar { padding: 6px 8px; gap: 6px; }
+    .hud-pill { font-size: 12px; padding: 3px 8px; gap: 4px; }
+    .icon-btn { height: 28px; padding: 0 7px; font-size: 12px; }
+    .seat-card { min-width: 90px; padding: 5px 8px; gap: 6px; border-radius: 11px; }
+    .avatar { width: 28px; height: 28px; font-size: 12px; }
+    .pcard { --cw: 58px; --ch: 84px; padding: 3px 4px; }
+    .hand-wrap { padding: 2px 4px 8px; }
+    .action-dock { padding: 12px 13px; }
+    .trick-card-holder .pcard { --cw: 54px; --ch: 76px; }
+  }
+</style>
+</head>
+<body>
+<div class="table-shell" id="app">
+  <!-- Top HUD -->
+  <header class="top-bar">
+    <div class="flex items-center gap-2 min-w-0 overflow-x-auto" style="scrollbar-width:none">
+      <span class="serif-title font-bold text-sm sm:text-base tracking-wide shrink-0" style="color:var(--brass-bright)">拿破崙</span>
+      <span class="hud-pill" id="hud-round">第 1 局</span>
+      <span class="hud-pill hidden" id="hud-contract"></span>
+      <span class="hud-pill hidden" id="hud-score"></span>
+      <span class="hud-pill hidden" id="hud-left"></span>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button class="icon-btn" id="btn-speed" title="切換 AI 速度">速度：中</button>
+      <button class="icon-btn" id="btn-history" title="查看出牌紀錄">紀錄</button>
+      <button class="icon-btn" id="btn-rules" title="規則說明">規則</button>
+      <button class="icon-btn" id="btn-sound" title="切換音效">音效開</button>
+      <button class="icon-btn" id="btn-menu" title="回到設定 / 切換人數">設定</button>
+    </div>
+  </header>
+
+  <!-- Main felt stage -->
+  <main class="play-stage" id="play-stage">
+    <div class="table-ring"></div>
+    <div class="phase-banner hidden" id="phase-banner"></div>
+
+    <!-- Seats container -->
+    <div id="seats-layer"></div>
+
+    <!-- Kitty face-down stack indicator (5p) -->
+    <div id="kitty-stack" class="hidden absolute z-10 flex flex-col items-center gap-1" style="left:16px; bottom:12px;">
+      <div class="flex items-center">
+        <div class="pcard-back" style="--cw:28px;--ch:40px;"></div>
+        <div class="pcard-back" style="--cw:28px;--ch:40px;margin-left:-18px;transform:rotate(6deg);"></div>
+      </div>
+      <span class="text-xs font-semibold px-2 py-0.5 rounded-full" style="background:rgba(9,25,19,0.8);color:#e9d295;border:1px solid rgba(217,178,95,0.3);">底牌 2 張</span>
+    </div>
+
+    <!-- Center trick cards -->
+    <div class="trick-zone" id="trick-zone"></div>
+
+    <!-- Dynamic action dock (Bidding / Secretary selection) -->
+    <div id="action-dock-layer"></div>
+  </main>
+
+  <!-- Bottom human player area -->
+  <section class="hand-wrap" id="hand-wrap">
+    <div id="kitty-dock-slot"></div>
+    <div class="player-strip" id="player-strip"></div>
+    <div class="hand-row" id="hand-row"></div>
+  </section>
+</div>
+
+<!-- Dynamic overlays -->
+<div id="modal-layer"></div>
+<div id="drawer-layer"></div>
+<div id="toast-layer"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     CONSTANTS & SUIT / RANK HELPERS
+     ========================================================= */
+  const SUITS = ['C', 'D', 'H', 'S']; // Bid order: C < D < H < S < NT
+  const BID_SUITS = ['C', 'D', 'H', 'S', 'NT'];
+  const SUIT_META = {
+    C:  { sym: '♣', name: '梅花', short: '梅', red: false, color: 'C' },
+    D:  { sym: '♦', name: '方塊', short: '方', red: true,  color: 'D' },
+    H:  { sym: '♥', name: '紅心', short: '紅', red: true,  color: 'H' },
+    S:  { sym: '♠', name: '黑桃', short: '黑', red: false, color: 'S' },
+    NT: { sym: 'NT', name: '無將', short: '無', red: false, color: null },
+  };
+  const SAME_COLOR_SUIT = { S: 'C', C: 'S', H: 'D', D: 'H' };
+  const RANKS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]; // 11=J, 12=Q, 13=K, 14=A
+  const RANK_LABEL = {
+    2:'2', 3:'3', 4:'4', 5:'5', 6:'6', 7:'7', 8:'8', 9:'9', 10:'10',
+    11:'J', 12:'Q', 13:'K', 14:'A'
+  };
+  const AI_PROFILES = [
+    { name: '阿傑', color: '#f3b760' },
+    { name: '小美', color: '#f28c9c' },
+    { name: '老陳', color: '#7fc4e8' },
+    { name: '阿凱', color: '#9ed988' },
+  ];
+  const SPEED_PRESETS = [
+    { key: 'slow', label: '慢', think: 780, trickHold: 1650 },
+    { key: 'mid',  label: '中', think: 480, trickHold: 1150 },
+    { key: 'fast', label: '快', think: 220, trickHold: 680 },
+  ];
+
+  /* =========================================================
+     WEB AUDIO SYNTH (subtle card snaps & chimes, zero assets)
+     ========================================================= */
+  class SoundFX {
+    constructor() {
+      this.enabled = true;
+      this.ctx = null;
+    }
+    ensure() {
+      if (!this.enabled) return null;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    }
+    playCard() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      // Short filtered noise burst for tactile card snap
+      const bufLen = Math.floor(ctx.sampleRate * 0.045);
+      const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufLen; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.32));
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1400 + Math.random() * 350, t);
+      filter.Q.setValueAtTime(1.1, t);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.18, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+      src.connect(filter).connect(gain).connect(ctx.destination);
+      src.start(t);
+    }
+    playBid() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, t);
+      osc.frequency.exponentialRampToValueAtTime(660, t + 0.08);
+      gain.gain.setValueAtTime(0.08, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t); osc.stop(t + 0.15);
+    }
+    playTrickWin(isGood) {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const notes = isGood ? [523.25, 659.25] : [330, 293.66];
+      notes.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, t + idx * 0.07);
+        gain.gain.setValueAtTime(0.07, t + idx * 0.07);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.07 + 0.22);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t + idx * 0.07); osc.stop(t + idx * 0.07 + 0.24);
+      });
+    }
+    playReveal() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      [440, 554.37, 659.25, 880].forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, t + i * 0.055);
+        gain.gain.setValueAtTime(0.09, t + i * 0.055);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.055 + 0.35);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t + i * 0.055); osc.stop(t + i * 0.055 + 0.38);
+      });
+    }
+    playRoundEnd(win) {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      const notes = win ? [523.25, 659.25, 783.99, 1046.5] : [392, 349.23, 329.63, 261.63];
+      notes.forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, t + i * 0.1);
+        gain.gain.setValueAtTime(0.1, t + i * 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.1 + 0.42);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t + i * 0.1); osc.stop(t + i * 0.1 + 0.45);
+      });
+    }
+  }
+  const sfx = new SoundFX();
+
+  /* =========================================================
+     GAME STATE
+     ========================================================= */
+  const state = {
+    // Persistent config
+    playerCount: 5,      // 4 or 5
+    bowerRule: false,    // false = standard A high, true = Right J > Left J
+    difficulty: 'hard',  // 'easy' | 'hard'
+    speedIdx: 1,         // index into SPEED_PRESETS
+
+    // Match tracking
+    round: 1,
+    dealer: 0,
+    totalScores: [],
+
+    // Current round
+    phase: 'menu',       // menu | bidding | kitty | secretary | playing | trick_end | round_end
+    token: 0,            // invalidated whenever restarting/returning to menu
+    players: [],         // { id, name, isHuman, color, hand, points, capturedCards, passed, bubble, bubbleType, lastBid }
+    kitty: [],           // original 2 cards (5p) then discarded 2 cards
+    kittyScore: 0,
+
+    // Bidding
+    turn: 0,
+    highestBid: null,    // { player, value, suit }
+    bidCountPassed: 0,
+    activeBidders: [],   // ids who haven't passed yet
+    bidDraft: { value: 13, suit: 'S' },
+
+    // Contract
+    napoleon: null,
+    trump: null,         // 'C'|'D'|'H'|'S'|'NT'
+    target: 13,
+    secretaryCard: null, // { suit, rank, id }
+    secretaryPlayer: null,
+    secretaryRevealed: false,
+    isSolo: false,
+
+    // Trick play
+    trickNum: 1,
+    totalTricks: 10,
+    trick: [],           // { player, card }
+    trickWinner: null,
+    trickHistory: [],    // { num, leadSuit, winner, pts, plays }
+    playedCardIds: new Set(),
+    voidSuitsByPlayer: [],
+
+    // Human UI selections
+    selectedKittyIds: new Set(),
+    secretaryDraft: { suit: 'S', rank: 14 },
+    showHistory: false,
+    showRules: false,
+    hoveredHint: '',
+    lastRoundSummary: null,
+  };
+
+  /* =========================================================
+     CARD LOGIC & BOWER HELPERS
+     ========================================================= */
+  function createDeck() {
+    const deck = [];
+    for (const suit of SUITS) {
+      for (const rank of RANKS) {
+        deck.push({ id: `${suit}${rank}`, suit, rank });
+      }
+    }
+    return deck;
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function isScoreCard(card) {
+    return card.rank >= 10; // 10, J, Q, K, A -> 20 cards total
+  }
+
+  function getBowerType(card, trump = state.trump) {
+    if (!state.bowerRule || !trump || trump === 'NT') return null;
+    if (card.rank === 11 && card.suit === trump) return 'right'; // 正王 J
+    if (card.rank === 11 && card.suit === SAME_COLOR_SUIT[trump]) return 'left'; // 副王 J
+    return null;
+  }
+
+  function effectiveSuit(card, trump = state.trump) {
+    if (getBowerType(card, trump) === 'left') return trump;
+    return card.suit;
+  }
+
+  function rankStrength(card, trump = state.trump) {
+    const b = getBowerType(card, trump);
+    if (b === 'right') return 102;
+    if (b === 'left') return 101;
+    return card.rank;
+  }
+
+  function compareCardsInTrick(a, b, leadSuit, trump = state.trump) {
+    const aSuit = effectiveSuit(a, trump);
+    const bSuit = effectiveSuit(b, trump);
+    const aTrump = trump && trump !== 'NT' && aSuit === trump;
+    const bTrump = trump && trump !== 'NT' && bSuit === trump;
+
+    if (aTrump && !bTrump) return 1;
+    if (!aTrump && bTrump) return -1;
+    if (aTrump && bTrump) return rankStrength(a, trump) - rankStrength(b, trump);
+
+    const aLead = aSuit === leadSuit;
+    const bLead = bSuit === leadSuit;
+    if (aLead && !bLead) return 1;
+    if (!aLead && bLead) return -1;
+    if (aLead && bLead) return rankStrength(a, trump) - rankStrength(b, trump);
+    return 0;
+  }
+
+  function sortHand(hand, trump = state.trump) {
+    const suitOrder = trump && trump !== 'NT'
+      ? [trump, ...SUITS.filter(s => s !== trump).sort((a, b) => SUITS.indexOf(a) - SUITS.indexOf(b))]
+      : ['S', 'H', 'D', 'C'];
+    return hand.slice().sort((a, b) => {
+      const sa = effectiveSuit(a, trump);
+      const sb = effectiveSuit(b, trump);
+      const ia = suitOrder.indexOf(sa);
+      const ib = suitOrder.indexOf(sb);
+      if (ia !== ib) return ia - ib;
+      return rankStrength(b, trump) - rankStrength(a, trump);
+    });
+  }
+
+  function cardText(card) {
+    return `${SUIT_META[card.suit].sym}${RANK_LABEL[card.rank]}`;
+  }
+
+  function cardFullText(card) {
+    return `${SUIT_META[card.suit].name}${RANK_LABEL[card.rank]}`;
+  }
+
+  function bidCmp(a, b) {
+    // > 0 if bid a beats bid b
+    if (a.value !== b.value) return a.value - b.value;
+    return BID_SUITS.indexOf(a.suit) - BID_SUITS.indexOf(b.suit);
+  }
+
+  function isValidBid(value, suit) {
+    if (value < 13 || value > 20) return false;
+    if (!BID_SUITS.includes(suit)) return false;
+    if (!state.highestBid) return true;
+    return bidCmp({ value, suit }, state.highestBid) > 0;
+  }
+
+  function nextValidBidAfter(bid) {
+    if (!bid) return { value: 13, suit: 'C' };
+    const idx = BID_SUITS.indexOf(bid.suit);
+    if (idx < BID_SUITS.length - 1) return { value: bid.value, suit: BID_SUITS[idx + 1] };
+    if (bid.value < 20) return { value: bid.value + 1, suit: 'C' };
+    return null;
+  }
+
+  function getLegalCards(player, trick = state.trick, trump = state.trump) {
+    if (trick.length === 0) return player.hand.slice();
+    const leadSuit = effectiveSuit(trick[0].card, trump);
+    const matching = player.hand.filter(c => effectiveSuit(c, trump) === leadSuit);
+    return matching.length > 0 ? matching : player.hand.slice();
+  }
+
+  function computeTrickWinner(trick, trump = state.trump) {
+    const leadSuit = effectiveSuit(trick[0].card, trump);
+    let best = trick[0];
+    for (let i = 1; i < trick.length; i++) {
+      if (compareCardsInTrick(trick[i].card, best.card, leadSuit, trump) > 0) {
+        best = trick[i];
+      }
+    }
+    return best;
+  }
+
+  function napoleonTeamPoints() {
+    if (state.napoleon === null) return 0;
+    let total = state.players[state.napoleon].points + state.kittyScore;
+    if (!state.isSolo && state.secretaryRevealed && state.secretaryPlayer !== null) {
+      total += state.players[state.secretaryPlayer].points;
+    }
+    return total;
+  }
+
+  function alliesKnownPoints() {
+    if (state.napoleon === null) return 0;
+    let total = 0;
+    for (const p of state.players) {
+      if (p.id === state.napoleon) continue;
+      if (state.secretaryRevealed && p.id === state.secretaryPlayer) continue;
+      total += p.points;
+    }
+    return total;
+  }
+
+  function remainingScoreCardsCount() {
+    let taken = state.kittyScore;
+    for (const p of state.players) taken += p.points;
+    return Math.max(0, 20 - taken);
+  }
+
+  /* =========================================================
+     SMART AI DECISION ENGINE
+     ========================================================= */
+  function evaluateSuitForBid(hand, suit) {
+    const isNT = suit === 'NT';
+    let score = 0;
+    const counts = { C: 0, D: 0, H: 0, S: 0 };
+    let honorCount = 0;
+
+    for (const c of hand) {
+      const es = effectiveSuit(c, suit);
+      counts[es]++;
+      if (isScoreCard(c)) honorCount++;
+      if (!isNT && es === suit) {
+        const b = getBowerType(c, suit);
+        if (b === 'right') score += 1.9;
+        else if (b === 'left') score += 1.5;
+        else if (c.rank === 14) score += 1.65;
+        else if (c.rank === 13) score += 1.1;
+        else if (c.rank === 12) score += 0.7;
+        else if (c.rank === 11) score += 0.48;
+        else score += 0.3;
+      } else {
+        if (c.rank === 14) score += isNT ? 1.65 : 1.15;
+        else if (c.rank === 13) score += isNT ? 0.95 : 0.6;
+        else if (c.rank === 12) score += 0.32;
+      }
+    }
+
+    if (!isNT) {
+      const tLen = counts[suit];
+      if (tLen >= 4) score += (tLen - 3) * 0.78;
+      // Void/singleton ruffing potential
+      for (const s of SUITS) {
+        if (s === suit) continue;
+        if (counts[s] === 0 && tLen >= 2) score += 0.95;
+        else if (counts[s] === 1 && tLen >= 2) score += 0.42;
+      }
+    } else {
+      // NT needs solid spread & no dangerous voids
+      const minLen = Math.min(...Object.values(counts));
+      score += minLen * 0.3;
+    }
+
+    // Calibrated from simulation: 4p holds 13 cards (higher raw score) vs 5p holds 10 + kitty swap
+    const partnerBase = state.playerCount === 5 ? 7.9 : 7.65;
+    const scale = state.playerCount === 5 ? 0.92 : 0.80;
+    const rawTarget = partnerBase + score * scale + honorCount * 0.12;
+    return { suit, score, expected: rawTarget, trumpLen: isNT ? 0 : counts[suit] };
+  }
+
+  function aiChooseBid(player) {
+    const minBid = nextValidBidAfter(state.highestBid);
+    if (!minBid) return null;
+
+    const evals = BID_SUITS.map(s => evaluateSuitForBid(player.hand, s))
+      .sort((a, b) => b.expected - a.expected);
+    const best = evals[0];
+    const noise = state.difficulty === 'easy' ? (Math.random() - 0.5) * 1.4 : (Math.random() - 0.5) * 0.55;
+    const maxWilling = Math.floor(best.expected + noise);
+
+    // Don't bid NT lightly unless really strong
+    let chosenSuit = best.suit;
+    if (chosenSuit === 'NT' && best.expected < 14.8 && evals[1].expected >= 13.0) {
+      chosenSuit = evals[1].suit;
+    }
+
+    // If minimum bid is at or below maxWilling, bid minimally to climb economically
+    if (maxWilling >= 13) {
+      if (isValidBid(Math.max(13, minBid.value), chosenSuit)) {
+        const val = Math.max(13, minBid.value);
+        if (val <= maxWilling && val <= 19) return { value: val, suit: chosenSuit };
+      } else if (minBid.value + 1 <= maxWilling && minBid.value + 1 <= 19) {
+        return { value: minBid.value + 1, suit: chosenSuit };
+      }
+      // Or check if any other strong suit beats current highest at minBid.value
+      for (const e of evals) {
+        if (e.expected + noise >= minBid.value && isValidBid(minBid.value, e.suit)) {
+          return { value: minBid.value, suit: e.suit };
+        }
+      }
+    }
+
+    // Slight reluctance to let everyone pass if player is last & decent hand
+    if (!state.highestBid && state.bidCountPassed === state.playerCount - 1 && best.expected >= 12.1) {
+      return { value: 13, suit: chosenSuit };
+    }
+    return null;
+  }
+
+  function aiChooseKittyDiscard(player) {
+    const trump = state.trump;
+    const hand = player.hand.slice();
+    const counts = { C: 0, D: 0, H: 0, S: 0 };
+    for (const c of hand) counts[effectiveSuit(c, trump)]++;
+
+    // Score how desirable it is to DISCARD each card (higher = discard first)
+    const scored = hand.map(c => {
+      const es = effectiveSuit(c, trump);
+      let d = 0;
+      if (es === trump && trump !== 'NT') {
+        d -= 12 + rankStrength(c, trump) * 0.2;
+      } else {
+        // Prefer low junk cards & creating voids in short suits
+        d += (15 - c.rank) * 0.85;
+        if (counts[es] <= 2) d += 4.2;
+        if (c.rank === 14) d -= 10;
+        else if (c.rank === 13) d -= 5.5;
+        else if (isScoreCard(c)) d += 0.6; // discarded score cards belong to Napoleon!
+      }
+      return { card: c, d };
+    });
+    scored.sort((a, b) => b.d - a.d);
+    return [scored[0].card, scored[1].card];
+  }
+
+  function aiChooseSecretaryCard(player) {
+    const handIds = new Set(player.hand.map(c => c.id));
+    const kittyIds = new Set(state.kitty.map(c => c.id));
+    const trump = state.trump;
+
+    const candidates = [];
+    if (trump && trump !== 'NT') {
+      // Top trump priority: Right Bower, Left Bower, A, K, Q, 10
+      if (state.bowerRule) {
+        candidates.push({ suit: trump, rank: 11 });
+        candidates.push({ suit: SAME_COLOR_SUIT[trump], rank: 11 });
+      }
+      for (const r of [14, 13, 12, 11, 10]) {
+        candidates.push({ suit: trump, rank: r });
+      }
+    }
+    // Off-suit Aces then Kings
+    for (const r of [14, 13, 12]) {
+      for (const s of ['S', 'H', 'D', 'C']) {
+        candidates.push({ suit: s, rank: r });
+      }
+    }
+    for (const c of candidates) {
+      const id = `${c.suit}${c.rank}`;
+      if (!handIds.has(id) && !kittyIds.has(id)) {
+        return { suit: c.suit, rank: c.rank, id };
+      }
+    }
+    // Fallback: any card not in hand or kitty
+    for (const s of SUITS) {
+      for (const r of RANKS.slice().reverse()) {
+        const id = `${s}${r}`;
+        if (!handIds.has(id) && !kittyIds.has(id)) return { suit: s, rank: r, id };
+      }
+    }
+    // Ultimate fallback (solo)
+    return { suit: player.hand[0].suit, rank: player.hand[0].rank, id: player.hand[0].id };
+  }
+
+  function isKnownTeammate(meId, targetId) {
+    if (meId === targetId) return true;
+    const iAmNap = meId === state.napoleon;
+    const iAmSec = meId === state.secretaryPlayer;
+
+    if (iAmNap) {
+      return state.secretaryRevealed && targetId === state.secretaryPlayer;
+    }
+    if (iAmSec) {
+      return targetId === state.napoleon;
+    }
+    // I am an Ally
+    if (targetId === state.napoleon) return false;
+    if (state.secretaryRevealed && targetId === state.secretaryPlayer) return false;
+    return true;
+  }
+
+  function isCardOutstandingHigher(card, trump) {
+    const es = effectiveSuit(card, trump);
+    const myStr = rankStrength(card, trump);
+    for (const r of RANKS) {
+      const test = { suit: es, rank: r, id: `${es}${r}` };
+      if (effectiveSuit(test, trump) !== es) continue;
+      if (!state.playedCardIds.has(test.id) && rankStrength(test, trump) > myStr) {
+        return true;
+      }
+    }
+    if (state.bowerRule && trump && trump !== 'NT' && es === trump) {
+      const lbId = `${SAME_COLOR_SUIT[trump]}11`;
+      const lb = { suit: SAME_COLOR_SUIT[trump], rank: 11, id: lbId };
+      if (!state.playedCardIds.has(lbId) && rankStrength(lb, trump) > myStr) return true;
+    }
+    return false;
+  }
+
+  function aiChoosePlay(player) {
+    const legal = getLegalCards(player);
+    if (legal.length === 1) return legal[0];
+
+    // Easy mode occasionally makes a suboptimal safe pick
+    if (state.difficulty === 'easy' && Math.random() < 0.24) {
+      return legal[Math.floor(Math.random() * legal.length)];
+    }
+
+    const trump = state.trump;
+    const hasTrump = trump && trump !== 'NT';
+    const isNap = player.id === state.napoleon;
+    const isSec = player.id === state.secretaryPlayer;
+    const secCardId = state.secretaryCard ? state.secretaryCard.id : null;
+    const secHolding = isSec && legal.some(c => c.id === secCardId);
+
+    // 1) LEADING
+    if (state.trick.length === 0) {
+      const trumpsInHand = hasTrump ? legal.filter(c => effectiveSuit(c, trump) === trump) : [];
+      const nonTrumps = hasTrump ? legal.filter(c => effectiveSuit(c, trump) !== trump) : legal;
+
+      // Napoleon draws trump if holding strong trump control
+      if (isNap && hasTrump && trumpsInHand.length >= 3) {
+        const highTrump = trumpsInHand.slice().sort((a, b) => rankStrength(b, trump) - rankStrength(a, trump))[0];
+        if (!isCardOutstandingHigher(highTrump, trump)) return highTrump;
+      }
+
+      // Cash sure off-suit winners (top remaining)
+      const winners = (nonTrumps.length ? nonTrumps : legal).filter(c => !isCardOutstandingHigher(c, trump));
+      if (winners.length > 0) {
+        // Avoid accidentally exposing secretary prematurely unless beneficial
+        const safeWinners = isSec && !state.secretaryRevealed
+          ? winners.filter(c => c.id !== secCardId)
+          : winners;
+        if (safeWinners.length > 0) {
+          safeWinners.sort((a, b) => rankStrength(b, trump) - rankStrength(a, trump));
+          return safeWinners[0];
+        }
+      }
+
+      // Allies prefer leading a non-trump suit with low cards or where Napoleon is weak
+      if (!isNap && !isSec && nonTrumps.length > 0) {
+        const napVoids = state.voidSuitsByPlayer[state.napoleon] || new Set();
+        const safeNonVoids = nonTrumps.filter(c => !napVoids.has(effectiveSuit(c, trump)));
+        const pool = safeNonVoids.length > 0 ? safeNonVoids : nonTrumps;
+        // Lead lowest non-score card first
+        const lowNonScore = pool.filter(c => !isScoreCard(c)).sort((a, b) => a.rank - b.rank);
+        if (lowNonScore.length > 0) return lowNonScore[0];
+        return pool.sort((a, b) => a.rank - b.rank)[0];
+      }
+
+      // General fallback: lead lowest non-scoring card (keep secretary card if possible)
+      const pool = (nonTrumps.length ? nonTrumps : legal).filter(c => !(isSec && c.id === secCardId && legal.length > 1));
+      const base = pool.length ? pool : legal;
+      const nonScore = base.filter(c => !isScoreCard(c));
+      if (nonScore.length) return nonScore.sort((a, b) => a.rank - b.rank)[0];
+      return base.sort((a, b) => rankStrength(a, trump) - rankStrength(b, trump))[0];
+    }
+
+    // 2) FOLLOWING
+    const leadSuit = effectiveSuit(state.trick[0].card, trump);
+    const currentBestPlay = computeTrickWinner(state.trick, trump);
+    const trickPts = state.trick.reduce((sum, t) => sum + (isScoreCard(t.card) ? 1 : 0), 0);
+    const isLastToPlay = state.trick.length === state.playerCount - 1;
+
+    // Does current winning play belong to my team?
+    const currentBestIsSecCard = secCardId && currentBestPlay.card.id === secCardId;
+    let teammateWinning = isKnownTeammate(player.id, currentBestPlay.player);
+    if (isNap && currentBestIsSecCard) teammateWinning = true;
+    if (!isNap && !isSec && currentBestIsSecCard) teammateWinning = false;
+
+    const beatingCards = legal.filter(c => compareCardsInTrick(c, currentBestPlay.card, leadSuit, trump) > 0)
+      .sort((a, b) => rankStrength(a, trump) - rankStrength(b, trump)); // cheapest winner first
+
+    // Special: If hidden Secretary holds the Secretary card and Napoleon is currently losing a point-heavy trick, jump in!
+    if (secHolding && !state.secretaryRevealed && !teammateWinning && (trickPts >= 2 || isLastToPlay)) {
+      const sc = legal.find(c => c.id === secCardId);
+      if (compareCardsInTrick(sc, currentBestPlay.card, leadSuit, trump) > 0) {
+        return sc;
+      }
+    }
+
+    // Teammate is currently winning!
+    if (teammateWinning) {
+      // If last player (guaranteed win!) or teammate used a top card, FEED scoring cards smartly!
+      const teammateSafe = isLastToPlay || !isCardOutstandingHigher(currentBestPlay.card, trump) ||
+        (hasTrump && effectiveSuit(currentBestPlay.card, trump) === trump && rankStrength(currentBestPlay.card, trump) >= 13);
+
+      if (teammateSafe) {
+        const feedable = legal.filter(c => isScoreCard(c))
+          .filter(c => {
+            // Don't throw away a trump Ace or Bower unless it's really necessary
+            const es = effectiveSuit(c, trump);
+            if (hasTrump && es === trump && rankStrength(c, trump) >= 13) return false;
+            if (c.rank === 14 && !isCardOutstandingHigher(c, trump) && state.trickNum <= state.totalTricks - 3) return false;
+            return true;
+          })
+          // Prefer feeding 10, J, Q before K, A
+          .sort((a, b) => {
+            const pa = effectiveSuit(a, trump) === trump ? a.rank + 4 : a.rank;
+            const pb = effectiveSuit(b, trump) === trump ? b.rank + 4 : b.rank;
+            return pa - pb;
+          });
+        if (feedable.length > 0) {
+          // If hidden secretary feeding Napoleon, feed 10/J/Q smoothly (even reveals loyalty softly!)
+          return feedable[0];
+        }
+      }
+      // Otherwise discard lowest non-scoring card
+      const junk = legal.filter(c => !isScoreCard(c)).sort((a, b) => rankStrength(a, trump) - rankStrength(b, trump));
+      if (junk.length) return junk[0];
+      return legal.slice().sort((a, b) => rankStrength(a, trump) - rankStrength(b, trump))[0];
+    }
+
+    // Enemy is winning!
+    if (beatingCards.length > 0) {
+      // Decide whether winning is worth it
+      if (trickPts >= 2 || isLastToPlay || (isNap && trickPts >= 1)) {
+        // Avoid over-spending a trump if non-trump winner works
+        const nonTrumpBeat = hasTrump ? beatingCards.filter(c => effectiveSuit(c, trump) !== trump) : beatingCards;
+        if (nonTrumpBeat.length > 0) return nonTrumpBeat[0];
+        // Spending a trump: fine if points >= 2 or Napoleon fighting for trick
+        if (trickPts >= 2 || isNap || (isSec && trickPts >= 1)) {
+          return beatingCards[0];
+        }
+      } else {
+        // Low-value trick: only take if it doesn't waste trump
+        const nonTrumpBeat = hasTrump ? beatingCards.filter(c => effectiveSuit(c, trump) !== trump) : beatingCards;
+        if (nonTrumpBeat.length > 0 && (nonTrumpBeat[0].rank < 14 || isNap)) {
+          return nonTrumpBeat[0];
+        }
+      }
+    }
+
+    // Cannot beat (or chose to duck): shed lowest non-scoring non-trump card
+    const nonTrumpLegal = hasTrump ? legal.filter(c => effectiveSuit(c, trump) !== trump) : legal;
+    const pool = nonTrumpLegal.length ? nonTrumpLegal : legal;
+    const nonScore = pool.filter(c => !isScoreCard(c));
+    if (nonScore.length) return nonScore.sort((a, b) => a.rank - b.rank)[0];
+    return pool.sort((a, b) => rankStrength(a, trump) - rankStrength(b, trump))[0];
+  }
+
+  /* =========================================================
+     FLOW & ROUND MANAGEMENT
+     ========================================================= */
+  function speedCfg() {
+    return SPEED_PRESETS[state.speedIdx];
+  }
+
+  function schedule(fn, delay) {
+    const t = state.token;
+    setTimeout(() => {
+      if (t !== state.token) return;
+      fn();
+    }, delay);
+  }
+
+  function startMatch() {
+    state.round = 1;
+    state.dealer = Math.floor(Math.random() * state.playerCount);
+    state.totalScores = Array(state.playerCount).fill(0);
+    startRound();
+  }
+
+  function startRound(isRedeal = false) {
+    state.token++;
+    if (!isRedeal) {
+      state.players = [];
+      for (let i = 0; i < state.playerCount; i++) {
+        const isHuman = i === 0;
+        const prof = isHuman ? { name: '你', color: '#f4d37e' } : AI_PROFILES[i - 1];
+        state.players.push({
+          id: i,
+          name: prof.name,
+          isHuman,
+          color: prof.color,
+          hand: [],
+          points: 0,
+          capturedCards: [],
+          passed: false,
+          bubble: '',
+          bubbleType: '',
+          lastBid: null,
+        });
+      }
+    } else {
+      for (const p of state.players) {
+        p.hand = [];
+        p.points = 0;
+        p.capturedCards = [];
+        p.passed = false;
+        p.bubble = '';
+        p.bubbleType = '';
+        p.lastBid = null;
+      }
+    }
+
+    const deck = shuffle(createDeck());
+    const perPlayer = state.playerCount === 5 ? 10 : 13;
+    for (let c = 0; c < perPlayer; c++) {
+      for (let i = 0; i < state.playerCount; i++) {
+        state.players[i].hand.push(deck.pop());
+      }
+    }
+    state.kitty = deck.slice(); // 2 cards in 5p, 0 in 4p
+    state.kittyScore = 0;
+
+    for (const p of state.players) {
+      p.hand = sortHand(p.hand, null);
+    }
+
+    state.phase = 'bidding';
+    state.highestBid = null;
+    state.bidCountPassed = 0;
+    state.activeBidders = state.players.map(p => p.id);
+    state.napoleon = null;
+    state.trump = null;
+    state.target = 13;
+    state.secretaryCard = null;
+    state.secretaryPlayer = null;
+    state.secretaryRevealed = false;
+    state.isSolo = false;
+
+    state.trickNum = 1;
+    state.totalTricks = perPlayer;
+    state.trick = [];
+    state.trickWinner = null;
+    state.trickHistory = [];
+    state.playedCardIds = new Set();
+    state.voidSuitsByPlayer = state.players.map(() => new Set());
+    state.selectedKittyIds = new Set();
+    state.lastRoundSummary = null;
+
+    state.bidDraft = { value: 13, suit: bestHintSuit(state.players[0].hand) };
+    state.turn = (state.dealer + 1) % state.playerCount;
+
+    sfx.playCard();
+    render();
+
+    if (isRedeal) {
+      showFlash('全員 Pass！', '已重新洗牌發牌', 1400);
+    }
+
+    schedule(() => proceedBidding(), isRedeal ? 1100 : 420);
+  }
+
+  function bestHintSuit(hand) {
+    let bestS = 'S', bestE = -1;
+    for (const s of ['C', 'D', 'H', 'S']) {
+      const ev = evaluateSuitForBid(hand, s);
+      if (ev.score > bestE) { bestE = ev.score; bestS = s; }
+    }
+    return bestS;
+  }
+
+  function setBubble(playerId, text, type = '') {
+    state.players[playerId].bubble = text;
+    state.players[playerId].bubbleType = type;
+  }
+
+  function clearAllBubbles() {
+    for (const p of state.players) { p.bubble = ''; p.bubbleType = ''; }
+  }
+
+  function proceedBidding() {
+    if (state.phase !== 'bidding') return;
+
+    // If everyone passed -> redeal
+    if (state.activeBidders.length === 0) {
+      schedule(() => startRound(true), 700);
+      return;
+    }
+    // If only 1 active bidder remains AND someone has already bid -> bidding ends!
+    if (state.activeBidders.length === 1 && state.highestBid) {
+      finishBidding();
+      return;
+    }
+
+    // Ensure current turn is still active
+    let guard = 0;
+    while (state.players[state.turn].passed && guard < state.playerCount) {
+      state.turn = (state.turn + 1) % state.playerCount;
+      guard++;
+    }
+
+    const curr = state.players[state.turn];
+    if (curr.isHuman) {
+      // Snap draft to valid bid
+      if (!isValidBid(state.bidDraft.value, state.bidDraft.suit)) {
+        const nxt = nextValidBidAfter(state.highestBid);
+        if (nxt) state.bidDraft = { ...nxt };
+      }
+      render();
+      return;
+    }
+
+    render();
+    schedule(() => {
+      const bid = aiChooseBid(curr);
+      if (bid) {
+        applyBid(curr.id, bid.value, bid.suit);
+      } else {
+        applyPass(curr.id);
+      }
+    }, speedCfg().think);
+  }
+
+  function applyBid(playerId, value, suit) {
+    if (state.phase !== 'bidding' || state.turn !== playerId) return;
+    if (!isValidBid(value, suit)) return;
+    state.highestBid = { player: playerId, value, suit };
+    state.players[playerId].lastBid = { value, suit };
+    setBubble(playerId, `叫 ${value} ${SUIT_META[suit].sym}`);
+    sfx.playBid();
+
+    // Advance turn
+    if (value === 20 && suit === 'NT') {
+      finishBidding();
+      return;
+    }
+    state.turn = (playerId + 1) % state.playerCount;
+    render();
+    schedule(() => proceedBidding(), 320);
+  }
+
+  function applyPass(playerId) {
+    if (state.phase !== 'bidding' || state.turn !== playerId) return;
+    state.players[playerId].passed = true;
+    state.bidCountPassed++;
+    state.activeBidders = state.activeBidders.filter(id => id !== playerId);
+    setBubble(playerId, 'Pass', 'is-pass');
+
+    state.turn = (playerId + 1) % state.playerCount;
+    render();
+    schedule(() => proceedBidding(), 280);
+  }
+
+  function finishBidding() {
+    clearAllBubbles();
+    const winBid = state.highestBid;
+    state.napoleon = winBid.player;
+    state.target = winBid.value;
+    state.trump = winBid.suit;
+
+    for (const p of state.players) {
+      p.hand = sortHand(p.hand, state.trump);
+    }
+
+    const nap = state.players[state.napoleon];
+    showFlash(`${nap.name} 成為拿破崙！`, `契約：${state.target} 張 · 王牌 ${SUIT_META[state.trump].sym}${SUIT_META[state.trump].name}`, 1600);
+    sfx.playReveal();
+
+    if (state.playerCount === 5 && state.kitty.length > 0) {
+      // Give kitty to Napoleon
+      state.phase = 'kitty';
+      nap.hand = sortHand([...nap.hand, ...state.kitty], state.trump);
+      state.kitty = [];
+      state.selectedKittyIds = new Set();
+      render();
+
+      if (!nap.isHuman) {
+        schedule(() => {
+          const drops = aiChooseKittyDiscard(nap);
+          applyKittyDiscard(nap.id, drops.map(c => c.id));
+        }, speedCfg().think + 500);
+      }
+    } else {
+      enterSecretaryPhase();
+    }
+  }
+
+  function applyKittyDiscard(playerId, cardIds) {
+    if (state.phase !== 'kitty' || playerId !== state.napoleon) return;
+    if (cardIds.length !== 2) return;
+    const nap = state.players[playerId];
+    const dropSet = new Set(cardIds);
+    state.kitty = nap.hand.filter(c => dropSet.has(c.id));
+    nap.hand = sortHand(nap.hand.filter(c => !dropSet.has(c.id)), state.trump);
+    state.kittyScore = state.kitty.reduce((sum, c) => sum + (isScoreCard(c) ? 1 : 0), 0);
+    state.selectedKittyIds = new Set();
+    sfx.playCard();
+    enterSecretaryPhase();
+  }
+
+  function enterSecretaryPhase() {
+    state.phase = 'secretary';
+    const nap = state.players[state.napoleon];
+    if (nap.isHuman) {
+      // Default secretary draft to smart recommendation
+      const rec = aiChooseSecretaryCard(nap);
+      state.secretaryDraft = { suit: rec.suit, rank: rec.rank };
+      render();
+      return;
+    }
+    render();
+    schedule(() => {
+      const picked = aiChooseSecretaryCard(nap);
+      applySecretaryChoice(picked.suit, picked.rank);
+    }, speedCfg().think + 450);
+  }
+
+  function applySecretaryChoice(suit, rank) {
+    if (state.phase !== 'secretary') return;
+    const id = `${suit}${rank}`;
+    // Disallow selecting card discarded in kitty
+    if (state.kitty.some(c => c.id === id)) return;
+
+    state.secretaryCard = { suit, rank, id };
+    state.secretaryPlayer = null;
+    for (const p of state.players) {
+      if (p.hand.some(c => c.id === id)) {
+        state.secretaryPlayer = p.id;
+        break;
+      }
+    }
+    state.isSolo = state.secretaryPlayer === state.napoleon;
+    state.secretaryRevealed = state.isSolo; // Solo is visible immediately
+
+    if (state.isSolo) {
+      showFlash('拿破崙宣布獨裁！', `指定自己的 ${SUIT_META[suit].sym}${RANK_LABEL[rank]} · 1 打 ${state.playerCount - 1}（雙倍積分）`, 1900);
+    } else {
+      showFlash(`秘書牌：${SUIT_META[suit].sym}${RANK_LABEL[rank]}`, '持有者打出此牌前保持潛伏', 1700);
+    }
+
+    sfx.playBid();
+    state.phase = 'playing';
+    state.trickNum = 1;
+    state.trick = [];
+    state.trickWinner = null;
+    state.turn = state.napoleon;
+    render();
+    schedule(() => proceedTrick(), 680);
+  }
+
+  function proceedTrick() {
+    if (state.phase !== 'playing') return;
+    const curr = state.players[state.turn];
+    if (curr.isHuman) {
+      render();
+      return;
+    }
+    render();
+    schedule(() => {
+      const card = aiChoosePlay(curr);
+      playCard(curr.id, card.id);
+    }, speedCfg().think);
+  }
+
+  function playCard(playerId, cardId) {
+    if (state.phase !== 'playing' || state.turn !== playerId) return;
+    const player = state.players[playerId];
+    const legal = getLegalCards(player);
+    const card = legal.find(c => c.id === cardId);
+    if (!card) return;
+
+    // Track void suit inference if following and didn't play lead suit
+    if (state.trick.length > 0) {
+      const leadSuit = effectiveSuit(state.trick[0].card, state.trump);
+      if (effectiveSuit(card, state.trump) !== leadSuit) {
+        state.voidSuitsByPlayer[playerId].add(leadSuit);
+      }
+    }
+
+    // Remove card from hand & push to trick
+    player.hand = player.hand.filter(c => c.id !== cardId);
+    state.trick.push({ player: playerId, card });
+    state.playedCardIds.add(cardId);
+    sfx.playCard();
+
+    // Check Secretary reveal!
+    if (!state.secretaryRevealed && !state.isSolo && state.secretaryCard && card.id === state.secretaryCard.id) {
+      state.secretaryRevealed = true;
+      sfx.playReveal();
+      showFlash(`秘書揭曉：${player.name}！`, `打出同盟牌 ${cardText(card)}`, 1850);
+    }
+
+    if (state.trick.length === state.playerCount) {
+      resolveTrick();
+      return;
+    }
+
+    state.turn = (playerId + 1) % state.playerCount;
+    render();
+    schedule(() => proceedTrick(), 180);
+  }
+
+  function resolveTrick() {
+    state.phase = 'trick_end';
+    const winPlay = computeTrickWinner(state.trick, state.trump);
+    const winner = state.players[winPlay.player];
+    const pts = state.trick.reduce((sum, t) => sum + (isScoreCard(t.card) ? 1 : 0), 0);
+
+    state.trickWinner = winner.id;
+    winner.points += pts;
+    winner.capturedCards.push(...state.trick.map(t => t.card).filter(isScoreCard));
+
+    const leadSuit = effectiveSuit(state.trick[0].card, state.trump);
+    state.trickHistory.push({
+      num: state.trickNum,
+      leadSuit,
+      winner: winner.id,
+      pts,
+      plays: state.trick.map(t => ({ player: t.player, card: t.card })),
+    });
+
+    setBubble(winner.id, pts > 0 ? `贏得 +${pts} 分` : '贏得本墩', 'is-win');
+    sfx.playTrickWin(winner.isHuman || (state.napoleon === 0 && winner.id === state.secretaryPlayer && state.secretaryRevealed));
+    render();
+
+    schedule(() => {
+      if (state.phase !== 'trick_end') return;
+      clearAllBubbles();
+      state.trick = [];
+      state.trickWinner = null;
+
+      if (state.trickNum >= state.totalTricks) {
+        finishRound();
+        return;
+      }
+
+      state.trickNum++;
+      state.phase = 'playing';
+      state.turn = winner.id;
+      render();
+      schedule(() => proceedTrick(), 220);
+    }, speedCfg().trickHold);
+  }
+
+  function finishRound() {
+    state.phase = 'round_end';
+    state.secretaryRevealed = true;
+
+    const nap = state.players[state.napoleon];
+    const sec = state.secretaryPlayer !== null ? state.players[state.secretaryPlayer] : null;
+    const napGot = nap.points + state.kittyScore + (!state.isSolo && sec ? sec.points : 0);
+    const allyGot = 20 - napGot;
+    const napWin = napGot >= state.target;
+
+    // Zero-sum match scoring table
+    const unit = Math.max(1, state.target - 12); // 13→1, 14→2, ..., 20→8
+    const grandBonus = napGot === 20 ? 2 : 0;
+    const base = unit + grandBonus;
+    const deltas = Array(state.playerCount).fill(0);
+    const sign = napWin ? 1 : -1;
+
+    if (state.isSolo) {
+      const each = base * 2;
+      for (const p of state.players) {
+        if (p.id === state.napoleon) deltas[p.id] = sign * each * (state.playerCount - 1);
+        else deltas[p.id] = -sign * each;
+      }
+    } else if (state.playerCount === 5) {
+      for (const p of state.players) {
+        if (p.id === state.napoleon) deltas[p.id] = sign * base * 2;
+        else if (p.id === state.secretaryPlayer) deltas[p.id] = sign * base;
+        else deltas[p.id] = -sign * base;
+      }
+    } else {
+      // 4-player (2 vs 2)
+      for (const p of state.players) {
+        if (p.id === state.napoleon || p.id === state.secretaryPlayer) deltas[p.id] = sign * base;
+        else deltas[p.id] = -sign * base;
+      }
+    }
+
+    for (let i = 0; i < state.playerCount; i++) {
+      state.totalScores[i] += deltas[i];
+    }
+
+    const humanIsNapSide = state.napoleon === 0 || state.secretaryPlayer === 0;
+    const humanWon = humanIsNapSide ? napWin : !napWin;
+    sfx.playRoundEnd(humanWon);
+
+    state.lastRoundSummary = {
+      napWin,
+      napGot,
+      allyGot,
+      target: state.target,
+      unit,
+      grandBonus,
+      deltas,
+      humanWon,
+      humanIsNapSide,
+    };
+
+    render();
+  }
+
+  function nextRound() {
+    state.round++;
+    state.dealer = (state.dealer + 1) % state.playerCount;
+    startRound();
+  }
+
+  /* =========================================================
+     UI RENDERING
+     ========================================================= */
+  function showFlash(title, sub, ms = 1600) {
+    const layer = document.getElementById('toast-layer');
+    const el = document.createElement('div');
+    el.className = 'reveal-flash';
+    el.innerHTML = `<div class="serif-title text-lg sm:text-xl font-bold" style="color:var(--brass-bright)">${title}</div>` +
+                   (sub ? `<div class="text-xs sm:text-sm mt-1" style="color:#eef3ef">${sub}</div>` : '');
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), ms + 250);
+  }
+
+  function renderCardHTML(card, opts = {}) {
+    const meta = SUIT_META[card.suit];
+    const bower = state.trump ? getBowerType(card, state.trump) : null;
+    const es = state.trump ? effectiveSuit(card, state.trump) : card.suit;
+    const isTrump = state.trump && state.trump !== 'NT' && es === state.trump;
+    const isScore = isScoreCard(card);
+    const isSecCard = opts.highlightSecretary && state.secretaryCard && card.id === state.secretaryCard.id;
+
+    const classes = ['pcard'];
+    if (meta.red) classes.push('is-red');
+    if (isTrump && opts.markTrump !== false) classes.push('is-trump');
+    if (isScore && opts.markScore !== false) classes.push('is-score');
+    if (bower) classes.push('is-bower');
+    if (isSecCard) classes.push('is-secretary-card');
+
+    const bowerLabel = bower === 'right' ? '正王' : bower === 'left' ? '副王' : '';
+    const isFace = card.rank >= 11 && card.rank <= 13;
+    const center = isFace
+      ? `<div class="pcard-center is-face"><span>${RANK_LABEL[card.rank]}</span><span style="font-size:0.65em;margin-top:1px">${meta.sym}</span></div>`
+      : `<div class="pcard-center">${meta.sym}</div>`;
+
+    return `<div class="${classes.join(' ')}" ${bower ? `data-bower="${bowerLabel}"` : ''}>
+      ${isScore && opts.markScore !== false ? '<span class="score-dot" title="分數牌"></span>' : ''}
+      <div class="pcard-corner">
+        <span class="pcard-rank">${RANK_LABEL[card.rank]}</span>
+        <span class="pcard-suit-sm">${meta.sym}</span>
+      </div>
+      ${center}
+      <div class="pcard-corner pcard-corner-br">
+        <span class="pcard-rank">${RANK_LABEL[card.rank]}</span>
+        <span class="pcard-suit-sm">${meta.sym}</span>
+      </div>
+    </div>`;
+  }
+
+  function getSeatCoords(id, count) {
+    // AI seats positioned smoothly around the felt; human (0) is rendered at bottom strip
+    if (count === 4) {
+      return {
+        1: { left: '11%', top: '46%' },
+        2: { left: '50%', top: '12%' },
+        3: { left: '89%', top: '46%' },
+      }[id];
+    }
+    return {
+      1: { left: '11%', top: '53%' },
+      2: { left: '25%', top: '13%' },
+      3: { left: '75%', top: '13%' },
+      4: { left: '89%', top: '53%' },
+    }[id];
+  }
+
+  function getTrickCardPos(id, count) {
+    // Relative % inside .trick-zone
+    if (count === 4) {
+      return {
+        0: { left: '50%', top: '76%' },
+        1: { left: '24%', top: '46%' },
+        2: { left: '50%', top: '22%' },
+        3: { left: '76%', top: '46%' },
+      }[id];
+    }
+    return {
+      0: { left: '50%', top: '79%' },
+      1: { left: '19%', top: '54%' },
+      2: { left: '34%', top: '21%' },
+      3: { left: '66%', top: '21%' },
+      4: { left: '81%', top: '54%' },
+    }[id];
+  }
+
+  function roleBadgeHTML(p) {
+    if (state.napoleon === null) {
+      return p.passed ? `<span class="role-chip" style="background:rgba(255,255,255,0.1);color:#b9c7c0;">Pass</span>` : '';
+    }
+    if (p.id === state.napoleon) {
+      return `<span class="role-chip role-napoleon">${state.isSolo ? '獨裁' : '拿破崙'}</span>`;
+    }
+    if (state.secretaryRevealed && p.id === state.secretaryPlayer) {
+      return `<span class="role-chip role-secretary">秘書</span>`;
+    }
+    if (!state.secretaryRevealed && p.isHuman && p.id === state.secretaryPlayer) {
+      return `<span class="role-chip role-secretary-hidden">秘書・潛伏</span>`;
+    }
+    if (state.secretaryRevealed) {
+      return `<span class="role-chip role-ally">聯軍</span>`;
+    }
+    return '';
+  }
+
+  function renderHeader() {
+    document.getElementById('hud-round').textContent = `${state.playerCount}人 · 第 ${state.round} 局`;
+    const hc = document.getElementById('hud-contract');
+    const hs = document.getElementById('hud-score');
+    const hl = document.getElementById('hud-left');
+
+    if (state.napoleon !== null && state.phase !== 'menu') {
+      const tMeta = SUIT_META[state.trump];
+      const secTxt = state.secretaryCard
+        ? (state.isSolo ? '獨裁' : `${SUIT_META[state.secretaryCard.suit].sym}${RANK_LABEL[state.secretaryCard.rank]}`)
+        : '選擇中';
+      hc.classList.remove('hidden');
+      hc.innerHTML = `王牌 <strong style="color:${tMeta.red ? '#ff8e96' : '#f4d37e'}">${tMeta.sym}${tMeta.name}</strong> · 目標 <strong style="color:#f4d37e">${state.target}</strong> · 秘書 <strong>${secTxt}</strong>`;
+
+      hs.classList.remove('hidden');
+      hs.innerHTML = state.secretaryRevealed
+        ? `拿破崙方 <strong style="color:#f4d37e">${napoleonTeamPoints()}</strong> : 聯軍 <strong>${alliesKnownPoints()}</strong>`
+        : `拿 <strong style="color:#f4d37e">${state.players[state.napoleon].points + state.kittyScore}</strong> · 其他 ${20 - state.players[state.napoleon].points - state.kittyScore - remainingScoreCardsCount()}`;
+
+      hl.classList.remove('hidden');
+      hl.textContent = `剩 ${remainingScoreCardsCount()} 分牌`;
+    } else {
+      hc.classList.add('hidden');
+      hs.classList.add('hidden');
+      hl.classList.add('hidden');
+    }
+
+    document.getElementById('btn-speed').textContent = `速度：${speedCfg().label}`;
+    document.getElementById('btn-sound').textContent = sfx.enabled ? '音效開' : '音效關';
+  }
+
+  function renderBanner() {
+    const el = document.getElementById('phase-banner');
+    if (state.phase === 'menu' || state.phase === 'round_end') {
+      el.classList.add('hidden');
+      return;
+    }
+    let msg = '';
+    if (state.phase === 'bidding') {
+      const who = state.players[state.turn];
+      msg = who.isHuman ? '輪到你叫牌（13～20），或選擇 Pass' : `${who.name} 思考叫牌中…`;
+    } else if (state.phase === 'kitty') {
+      const nap = state.players[state.napoleon];
+      msg = nap.isHuman ? '請從手牌選擇 2 張蓋回底牌（底牌分數歸拿破崙方）' : `${nap.name} 正在整理底牌…`;
+    } else if (state.phase === 'secretary') {
+      const nap = state.players[state.napoleon];
+      msg = nap.isHuman ? '請指定 1 張秘書牌（同盟牌）' : `${nap.name} 正在指定秘書牌…`;
+    } else if (state.phase === 'playing') {
+      const who = state.players[state.turn];
+      if (who.isHuman) {
+        if (state.trick.length === 0) {
+          msg = `第 ${state.trickNum}/${state.totalTricks} 墩 · 輪到你先出牌`;
+        } else {
+          const ls = effectiveSuit(state.trick[0].card, state.trump);
+          const hasLead = state.players[0].hand.some(c => effectiveSuit(c, state.trump) === ls);
+          msg = hasLead
+            ? `第 ${state.trickNum}/${state.totalTricks} 墩 · 請跟出 ${SUIT_META[ls].sym}${SUIT_META[ls].name}`
+            : `第 ${state.trickNum}/${state.totalTricks} 墩 · 缺 ${SUIT_META[ls].name}，可自由出牌或切王牌`;
+        }
+      } else {
+        msg = `第 ${state.trickNum}/${state.totalTricks} 墩 · 等待 ${who.name} 出牌…`;
+      }
+    } else if (state.phase === 'trick_end') {
+      msg = `${state.players[state.trickWinner].name} 贏得第 ${state.trickNum} 墩`;
+    }
+
+    el.textContent = msg;
+    el.classList.toggle('hidden', !msg);
+  }
+
+  function renderSeats() {
+    const layer = document.getElementById('seats-layer');
+    if (state.players.length === 0) { layer.innerHTML = ''; return; }
+    let html = '';
+
+    for (const p of state.players) {
+      if (p.isHuman) continue;
+      const pos = getSeatCoords(p.id, state.playerCount);
+      const isActive = (state.phase === 'bidding' || state.phase === 'playing') && state.turn === p.id;
+      const isNap = state.napoleon === p.id;
+      const isSecRev = state.secretaryRevealed && state.secretaryPlayer === p.id;
+      const cls = ['seat'];
+      if (isActive) cls.push('is-active');
+      if (isNap) cls.push('is-napoleon');
+      if (isSecRev) cls.push('is-secretary-revealed');
+
+      const backsCount = Math.min(p.hand.length, 6);
+      const backsHTML = backsCount > 0
+        ? `<div class="mini-backs">${'<span class="mini-back"></span>'.repeat(backsCount)}</div>`
+        : '';
+
+      const bubbleHTML = p.bubble
+        ? `<div class="seat-bubble ${p.bubbleType}">${p.bubble}</div>`
+        : '';
+
+      const ptsBadge = state.napoleon !== null
+        ? `<span style="color:#f4d37e;font-weight:700">${p.points}分</span>`
+        : '';
+
+      html += `<div class="${cls.join(' ')}" style="left:${pos.left};top:${pos.top};transform:translate(-50%,-50%);">
+        <div class="seat-card">
+          <div class="avatar" style="background:${p.color};">
+            ${p.name.slice(-1)}
+            ${state.dealer === p.id ? '<span title="莊家" style="position:absolute;bottom:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:#f5efe0;color:#2b1a04;font-size:9px;font-weight:900;display:flex;align-items:center;justify-content:center;border:1px solid #8a6c27;">莊</span>' : ''}
+          </div>
+          <div class="flex flex-col leading-tight min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-xs sm:text-sm whitespace-nowrap">${p.name}</span>
+              ${roleBadgeHTML(p)}
+            </div>
+            <div class="flex items-center gap-2 text-xs" style="color:#c8d5ce;margin-top:2px;">
+              <span>${p.hand.length}張</span>
+              ${ptsBadge}
+              <span style="color:#9eb3a8">總${state.totalScores[p.id] >= 0 ? '+' : ''}${state.totalScores[p.id]}</span>
+            </div>
+          </div>
+        </div>
+        ${backsHTML}
+        ${bubbleHTML}
+      </div>`;
+    }
+    layer.innerHTML = html;
+
+    const kStack = document.getElementById('kitty-stack');
+    const showKittyStack = state.playerCount === 5 && state.phase !== 'menu' && state.kitty.length > 0 && state.phase !== 'kitty';
+    kStack.classList.toggle('hidden', !showKittyStack);
+  }
+
+  function renderTrick() {
+    const zone = document.getElementById('trick-zone');
+    if (state.trick.length === 0) {
+      zone.innerHTML = '';
+      return;
+    }
+    let html = '';
+    for (const t of state.trick) {
+      const pos = getTrickCardPos(t.player, state.playerCount);
+      const isWin = state.phase === 'trick_end' && state.trickWinner === t.player;
+      const pName = state.players[t.player].name;
+      html += `<div class="trick-card-holder ${isWin ? 'is-winner' : ''}" style="left:${pos.left};top:${pos.top};">
+        ${isWin ? '<div class="trick-winner-tag">贏家</div>' : ''}
+        ${renderCardHTML(t.card, { highlightSecretary: true })}
+        <div class="text-center text-xs font-semibold mt-0.5" style="color:#f4ede0;text-shadow:0 1px 4px rgba(0,0,0,0.9);">${pName}</div>
+      </div>`;
+    }
+    zone.innerHTML = html;
+  }
+
+  function renderActionDock() {
+    const layer = document.getElementById('action-dock-layer');
+    const kittySlot = document.getElementById('kitty-dock-slot');
+    kittySlot.innerHTML = '';
+
+    // 1) BIDDING DOCK
+    if (state.phase === 'bidding' && state.turn === 0) {
+      const me = state.players[0];
+      const honorCnt = me.hand.filter(isScoreCard).length;
+      const bestSuit = bestHintSuit(me.hand);
+      const hbText = state.highestBid
+        ? `目前最高：${state.players[state.highestBid.player].name} 叫 ${state.highestBid.value} ${SUIT_META[state.highestBid.suit].sym}${SUIT_META[state.highestBid.suit].name}`
+        : '尚未有人叫牌，可從 13 張起叫';
+
+      const minVal = state.highestBid
+        ? (state.highestBid.suit === 'NT' ? state.highestBid.value + 1 : state.highestBid.value)
+        : 13;
+
+      const numsHTML = [13,14,15,16,17,18,19,20].map(v => {
+        const disabled = v < minVal;
+        const active = state.bidDraft.value === v;
+        return `<button data-bid-val="${v}" ${disabled ? 'disabled' : ''}
+          class="py-1.5 rounded-lg text-xs font-bold border transition"
+          style="${active
+            ? 'background:linear-gradient(135deg,#f3d584,#d49f35);color:#241604;border-color:#f5dc93;'
+            : disabled
+              ? 'background:rgba(255,255,255,0.03);color:#5c7066;border-color:rgba(255,255,255,0.06);cursor:not-allowed;'
+              : 'background:rgba(255,255,255,0.08);color:#edf2ee;border-color:rgba(255,255,255,0.16);'}">${v}</button>`;
+      }).join('');
+
+      const suitsHTML = BID_SUITS.map(s => {
+        const meta = SUIT_META[s];
+        const valid = isValidBid(state.bidDraft.value, s);
+        const active = state.bidDraft.suit === s;
+        return `<button data-bid-suit="${s}" ${!valid ? 'disabled' : ''}
+          class="py-2 rounded-lg text-xs font-bold border transition flex flex-col items-center leading-tight"
+          style="${active
+            ? 'background:rgba(243,213,132,0.22);border-color:#f3d584;color:#fff6dc;'
+            : !valid
+              ? 'background:rgba(255,255,255,0.03);color:#5c7066;border-color:rgba(255,255,255,0.06);cursor:not-allowed;'
+              : 'background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.16);color:' + (meta.red ? '#ff99a1' : '#f2f5f3') + ';'}">
+          <span class="text-sm">${meta.sym}</span>
+          <span style="font-size:12px;">${meta.short}</span>
+        </button>`;
+      }).join('');
+
+      const canSubmit = isValidBid(state.bidDraft.value, state.bidDraft.suit);
+      layer.innerHTML = `<div class="action-dock">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h2 class="serif-title font-bold text-base" style="color:var(--brass-bright)">輪到你叫牌</h2>
+          <span class="text-xs px-2 py-0.5 rounded-full" style="background:rgba(255,255,255,0.08);color:#d7e5dd;">手牌分牌 ${honorCnt} 張 · 偏長 ${SUIT_META[bestSuit].sym}</span>
+        </div>
+        <div class="text-xs mb-3" style="color:#c9d8d0">${hbText}</div>
+        <div class="text-xs font-semibold mb-1.5" style="color:#e9d69d">1. 選擇張數（10、J、Q、K、A 共 20 分）</div>
+        <div class="grid grid-cols-8 gap-1.5 mb-3">${numsHTML}</div>
+        <div class="text-xs font-semibold mb-1.5" style="color:#e9d69d">2. 選擇王牌花色（♣ &lt; ♦ &lt; ♥ &lt; ♠ &lt; 無將）</div>
+        <div class="grid grid-cols-5 gap-1.5 mb-4">${suitsHTML}</div>
+        <div class="flex items-center gap-2">
+          <button id="btn-pass" class="secondary-btn flex-1">Pass 過牌</button>
+          <button id="btn-bid" class="primary-btn flex-[1.6]" ${canSubmit ? '' : 'disabled'}>
+            叫 ${state.bidDraft.value} ${SUIT_META[state.bidDraft.suit].sym}${SUIT_META[state.bidDraft.suit].name}
+          </button>
+        </div>
+      </div>`;
+
+      layer.querySelectorAll('[data-bid-val]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = Number(btn.dataset.bidVal);
+          state.bidDraft.value = val;
+          if (!isValidBid(val, state.bidDraft.suit)) {
+            const firstOk = BID_SUITS.find(s => isValidBid(val, s));
+            if (firstOk) state.bidDraft.suit = firstOk;
+          }
+          renderActionDock();
+        });
+      });
+      layer.querySelectorAll('[data-bid-suit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.bidDraft.suit = btn.dataset.bidSuit;
+          renderActionDock();
+        });
+      });
+      document.getElementById('btn-pass').addEventListener('click', () => applyPass(0));
+      document.getElementById('btn-bid').addEventListener('click', () => applyBid(0, state.bidDraft.value, state.bidDraft.suit));
+      return;
+    }
+
+    // 2) KITTY DISCARD DOCK (sits cleanly right above hand so cards are fully clickable!)
+    if (state.phase === 'kitty' && state.napoleon === 0) {
+      layer.innerHTML = '';
+      const cnt = state.selectedKittyIds.size;
+      const selScore = state.players[0].hand.filter(c => state.selectedKittyIds.has(c.id) && isScoreCard(c)).length;
+      kittySlot.innerHTML = `<div class="kitty-dock">
+        <span class="text-xs sm:text-sm font-bold" style="color:var(--brass-bright)">請點選手牌選擇 2 張蓋回底牌</span>
+        <span class="text-xs" style="color:#d4e2db">已選 ${cnt}/2${selScore > 0 ? `（含 ${selScore} 分牌歸你方）` : ''}</span>
+        <button id="btn-confirm-kitty" class="primary-btn" style="padding:6px 14px;font-size:13px;" ${cnt === 2 ? '' : 'disabled'}>確認蓋牌</button>
+      </div>`;
+      document.getElementById('btn-confirm-kitty').addEventListener('click', () => {
+        applyKittyDiscard(0, Array.from(state.selectedKittyIds));
+      });
+      return;
+    }
+
+    // 3) SECRETARY PICK DOCK
+    if (state.phase === 'secretary' && state.napoleon === 0) {
+      const myIds = new Set(state.players[0].hand.map(c => c.id));
+      const kittyIds = new Set(state.kitty.map(c => c.id));
+      const draftId = `${state.secretaryDraft.suit}${state.secretaryDraft.rank}`;
+      const isSelf = myIds.has(draftId);
+      const isInKitty = kittyIds.has(draftId);
+
+      const suitsHTML = SUITS.map(s => {
+        const meta = SUIT_META[s];
+        const active = state.secretaryDraft.suit === s;
+        return `<button data-sec-suit="${s}"
+          class="py-2 rounded-lg text-sm font-bold border transition"
+          style="${active
+            ? 'background:rgba(243,213,132,0.24);border-color:#f3d584;color:#fff7e0;'
+            : 'background:rgba(255,255,255,0.07);border-color:rgba(255,255,255,0.16);color:' + (meta.red ? '#ff99a1' : '#f2f5f3') + ';'}">
+          ${meta.sym} ${meta.name}
+        </button>`;
+      }).join('');
+
+      const ranksHTML = [14,13,12,11,10,9,8,7,6,5,4,3,2].map(r => {
+        const id = `${state.secretaryDraft.suit}${r}`;
+        const inKitty = kittyIds.has(id);
+        const inHand = myIds.has(id);
+        const active = state.secretaryDraft.rank === r;
+        return `<button data-sec-rank="${r}" ${inKitty ? 'disabled' : ''}
+          class="py-1.5 rounded-lg text-xs font-bold border transition relative"
+          style="${active
+            ? 'background:linear-gradient(135deg,#f3d584,#d49f35);color:#241604;border-color:#f5dc93;'
+            : inKitty
+              ? 'background:rgba(255,255,255,0.03);color:#5c7066;border-color:rgba(255,255,255,0.05);cursor:not-allowed;text-decoration:line-through;'
+              : 'background:rgba(255,255,255,0.08);color:' + (inHand ? '#f2d38a' : '#eef3f0') + ';border-color:' + (inHand ? 'rgba(242,211,138,0.45)' : 'rgba(255,255,255,0.16)') + ';'}">
+          ${RANK_LABEL[r]}${inHand ? '<span style="font-size:9px;display:block;line-height:1;">你有</span>' : inKitty ? '<span style="font-size:9px;display:block;line-height:1;">底牌</span>' : ''}
+        </button>`;
+      }).join('');
+
+      layer.innerHTML = `<div class="action-dock">
+        <div class="flex items-center justify-between mb-1">
+          <h2 class="serif-title font-bold text-base" style="color:var(--brass-bright)">指定秘書牌（同盟牌）</h2>
+          <span class="text-xs" style="color:#d6e2dc">王牌 ${SUIT_META[state.trump].sym}${SUIT_META[state.trump].name}</span>
+        </div>
+        <div class="text-xs mb-3" style="color:#c9d8d0">持有此牌的玩家就是你的隱藏隊友！打出該牌時身分揭曉。</div>
+        <div class="grid grid-cols-4 gap-1.5 mb-3">${suitsHTML}</div>
+        <div class="grid grid-cols-7 gap-1.5 mb-3">${ranksHTML}</div>
+        <div class="text-xs mb-3 min-h-[18px]" style="color:${isSelf ? '#f5cf76' : '#a7d9b8'}">
+          ${isInKitty ? '此牌已蓋在底牌中，請改選其他牌。'
+            : isSelf ? `⚠ 你自己持有 ${SUIT_META[state.secretaryDraft.suit].sym}${RANK_LABEL[state.secretaryDraft.rank]}，確認將進入「獨裁模式（1 打 ${state.playerCount - 1}、雙倍積分）」！`
+            : `將指定 ${SUIT_META[state.secretaryDraft.suit].sym}${RANK_LABEL[state.secretaryDraft.rank]} 的持有者為秘書。`}
+        </div>
+        <button id="btn-sec-confirm" class="primary-btn w-full" ${isInKitty ? 'disabled' : ''}>
+          ${isSelf ? '確認獨裁開始' : `確認指定 ${SUIT_META[state.secretaryDraft.suit].sym}${RANK_LABEL[state.secretaryDraft.rank]}`}
+        </button>
+      </div>`;
+
+      layer.querySelectorAll('[data-sec-suit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.secretaryDraft.suit = btn.dataset.secSuit;
+          renderActionDock();
+        });
+      });
+      layer.querySelectorAll('[data-sec-rank]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.secretaryDraft.rank = Number(btn.dataset.secRank);
+          renderActionDock();
+        });
+      });
+      document.getElementById('btn-sec-confirm').addEventListener('click', () => {
+        applySecretaryChoice(state.secretaryDraft.suit, state.secretaryDraft.rank);
+      });
+      return;
+    }
+
+    layer.innerHTML = '';
+  }
+
+  function renderPlayerHand() {
+    const strip = document.getElementById('player-strip');
+    const row = document.getElementById('hand-row');
+    const wrap = document.getElementById('hand-wrap');
+
+    if (state.phase === 'menu' || state.players.length === 0) {
+      wrap.classList.add('hidden');
+      return;
+    }
+    wrap.classList.remove('hidden');
+
+    const me = state.players[0];
+    const isMyTurn = state.phase === 'playing' && state.turn === 0;
+    const isMyKitty = state.phase === 'kitty' && state.napoleon === 0;
+    const legalIds = new Set(isMyTurn ? getLegalCards(me).map(c => c.id) : []);
+
+    // Player strip info
+    const secDot = (!state.secretaryRevealed && state.secretaryPlayer === 0 && state.secretaryCard)
+      ? `<span class="text-xs px-2 py-0.5 rounded-full" style="background:rgba(242,212,136,0.18);color:#f5dc93;border:1px solid rgba(242,212,136,0.4);">你的秘書牌：${cardText(state.secretaryCard)}</span>`
+      : '';
+    const kittyBonus = (state.napoleon === 0 && state.kittyScore > 0)
+      ? `<span class="text-xs" style="color:#e6c97f;">底牌+${state.kittyScore}</span>`
+      : '';
+    const dealerTag = state.dealer === 0
+      ? `<span class="role-chip" style="background:#f5efe0;color:#2b1a04;">莊</span>`
+      : '';
+    const myBubble = me.bubble
+      ? `<span class="seat-bubble ${me.bubbleType}" style="padding:1px 8px;">${me.bubble}</span>`
+      : '';
+
+    strip.innerHTML = `
+      <span class="font-bold" style="color:#f4d37e;">你</span>
+      ${dealerTag}
+      ${roleBadgeHTML(me)}
+      ${state.napoleon !== null ? `<span class="text-xs" style="color:#f4d37e;font-weight:700;">本局 ${me.points} 分</span>` : ''}
+      ${kittyBonus}
+      <span class="text-xs" style="color:#b9cdc3;">累計總分 ${state.totalScores[0] >= 0 ? '+' : ''}${state.totalScores[0]}</span>
+      ${secDot}
+      ${myBubble}
+      ${isMyTurn ? `<span class="text-xs font-bold px-2 py-0.5 rounded-full" style="background:linear-gradient(135deg,#f3d584,#d49f35);color:#241604;">輪到你出牌</span>` : ''}
+    `;
+
+    // Calculate responsive card overlap
+    const count = me.hand.length;
+    const isNarrow = window.innerWidth <= 640;
+    const cardW = isNarrow ? 58 : 72;
+    const availW = Math.min(window.innerWidth - 28, 980);
+    let overlap = -22;
+    if (count > 1) {
+      const idealStep = Math.floor((availW - cardW) / (count - 1));
+      const maxStep = isNarrow ? 42 : 58;
+      const minStep = isNarrow ? 24 : 30;
+      const step = Math.max(minStep, Math.min(maxStep, idealStep));
+      overlap = step - cardW;
+    }
+
+    row.innerHTML = me.hand.map((c, idx) => {
+      const clickablePlay = isMyTurn && legalIds.has(c.id);
+      const clickableKitty = isMyKitty;
+      const disabled = isMyTurn && !legalIds.has(c.id);
+      const selected = isMyKitty && state.selectedKittyIds.has(c.id);
+
+      const cls = ['hand-card-slot'];
+      if (clickablePlay || clickableKitty) cls.push('is-playable');
+      if (disabled) cls.push('is-disabled');
+      if (selected) cls.push('is-selected');
+
+      return `<div class="${cls.join(' ')}" data-card-id="${c.id}" style="margin-left:${idx === 0 ? 0 : overlap}px;z-index:${idx + 1};">
+        ${renderCardHTML(c, { highlightSecretary: state.secretaryPlayer === 0 })}
+      </div>`;
+    }).join('');
+
+    row.querySelectorAll('[data-card-id]').forEach(el => {
+      el.addEventListener('click', () => {
+        const id = el.dataset.cardId;
+        if (state.phase === 'kitty' && state.napoleon === 0) {
+          if (state.selectedKittyIds.has(id)) {
+            state.selectedKittyIds.delete(id);
+          } else if (state.selectedKittyIds.size < 2) {
+            state.selectedKittyIds.add(id);
+          }
+          sfx.playCard();
+          renderActionDock();
+          renderPlayerHand();
+          return;
+        }
+        if (state.phase === 'playing' && state.turn === 0) {
+          playCard(0, id);
+        }
+      });
+    });
+  }
+
+  function renderModals() {
+    const layer = document.getElementById('modal-layer');
+
+    // Menu / Setup Modal
+    if (state.phase === 'menu') {
+      layer.innerHTML = `<div class="modal-backdrop">
+        <div class="modal-panel">
+          <div class="flex items-center justify-center gap-2 mb-3">
+            <div style="transform:rotate(-12deg) translateX(6px)">${renderCardHTML({suit:'S',rank:14,id:'S14'},{markTrump:false,markScore:false})}</div>
+            <div style="transform:rotate(0deg) translateY(-6px);z-index:2">${renderCardHTML({suit:'H',rank:13,id:'H13'},{markTrump:false,markScore:false})}</div>
+            <div style="transform:rotate(12deg) translateX(-6px)">${renderCardHTML({suit:'D',rank:11,id:'D11'},{markTrump:false,markScore:false})}</div>
+          </div>
+          <h1 class="serif-title text-2xl sm:text-3xl font-bold text-center" style="color:var(--brass-bright);letter-spacing:0.06em;">拿破崙</h1>
+          <p class="text-xs sm:text-sm text-center mt-1 mb-5" style="color:#c9d8d0;">單人對戰智慧 AI · 叫牌、暗樁秘書與搶分博弈</p>
+
+          <div class="space-y-4">
+            <div>
+              <div class="text-xs font-bold mb-1.5" style="color:#ead496">總遊玩人數（含你）</div>
+              <div class="seg-group grid-cols-2">
+                <button class="seg-btn ${state.playerCount === 4 ? 'is-active' : ''}" data-set-pc="4">
+                  4 人局<span class="block text-xs font-normal opacity-80">各 13 張 · 2 打 2</span>
+                </button>
+                <button class="seg-btn ${state.playerCount === 5 ? 'is-active' : ''}" data-set-pc="5">
+                  5 人局<span class="block text-xs font-normal opacity-80">各 10 張 + 2 底牌</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs font-bold mb-1.5" style="color:#ead496">牌力規則</div>
+              <div class="seg-group grid-cols-2">
+                <button class="seg-btn ${!state.bowerRule ? 'is-active' : ''}" data-set-bower="0">
+                  標準（A 最大）<span class="block text-xs font-normal opacity-80">2 &lt; ... &lt; K &lt; A</span>
+                </button>
+                <button class="seg-btn ${state.bowerRule ? 'is-active' : ''}" data-set-bower="1">
+                  進階（正副王 J）<span class="block text-xs font-normal opacity-80">王牌J &gt; 同色J &gt; A</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs font-bold mb-1.5" style="color:#ead496">AI 強度</div>
+              <div class="seg-group grid-cols-2">
+                <button class="seg-btn ${state.difficulty === 'easy' ? 'is-active' : ''}" data-set-diff="easy">輕鬆</button>
+                <button class="seg-btn ${state.difficulty === 'hard' ? 'is-active' : ''}" data-set-diff="hard">進階（會記牌與餵分）</button>
+              </div>
+            </div>
+
+            <button id="btn-start" class="primary-btn w-full mt-2">開始遊戲</button>
+          </div>
+        </div>
+      </div>`;
+
+      layer.querySelectorAll('[data-set-pc]').forEach(b => b.addEventListener('click', () => {
+        state.playerCount = Number(b.dataset.setPc);
+        renderModals();
+      }));
+      layer.querySelectorAll('[data-set-bower]').forEach(b => b.addEventListener('click', () => {
+        state.bowerRule = b.dataset.setBower === '1';
+        renderModals();
+      }));
+      layer.querySelectorAll('[data-set-diff]').forEach(b => b.addEventListener('click', () => {
+        state.difficulty = b.dataset.setDiff;
+        renderModals();
+      }));
+      document.getElementById('btn-start').addEventListener('click', () => {
+        sfx.ensure();
+        startMatch();
+      });
+      return;
+    }
+
+    // Round End Modal
+    if (state.phase === 'round_end' && state.lastRoundSummary) {
+      const s = state.lastRoundSummary;
+      const rows = state.players.map(p => {
+        let role = '聯軍';
+        if (p.id === state.napoleon) role = state.isSolo ? '獨裁' : '拿破崙';
+        else if (p.id === state.secretaryPlayer) role = '秘書';
+        const d = s.deltas[p.id];
+        return `<tr class="border-b" style="border-color:rgba(255,255,255,0.08);">
+          <td class="py-2 font-bold">${p.name}</td>
+          <td class="py-2"><span class="text-xs px-1.5 py-0.5 rounded" style="background:rgba(255,255,255,0.1)">${role}</span></td>
+          <td class="py-2 text-right">${p.points} 分${p.id === state.napoleon && state.kittyScore > 0 ? `<span class="text-xs" style="color:#e7c97d;"> (+底${state.kittyScore})</span>` : ''}</td>
+          <td class="py-2 text-right font-bold" style="color:${d >= 0 ? '#9de08a' : '#ff9898'}">${d >= 0 ? '+' : ''}${d}</td>
+          <td class="py-2 text-right font-mono" style="color:#f4e3ad">${state.totalScores[p.id] >= 0 ? '+' : ''}${state.totalScores[p.id]}</td>
+        </tr>`;
+      }).join('');
+
+      const kittyHtml = state.playerCount === 5 && state.kitty.length > 0
+        ? `<div class="mt-3 flex items-center justify-center gap-2 text-xs" style="color:#d6e2dc">
+            <span>底牌：</span>
+            <span class="font-bold" style="color:#f4d37e">${state.kitty.map(cardText).join(' 、 ')}</span>
+            <span>（歸拿破崙方 +${state.kittyScore} 分）</span>
+          </div>`
+        : '';
+
+      layer.innerHTML = `<div class="modal-backdrop">
+        <div class="modal-panel">
+          <div class="text-center mb-3">
+            <div class="text-xs font-bold tracking-widest uppercase mb-1" style="color:#c9d8d0">第 ${state.round} 局結算</div>
+            <h2 class="serif-title text-2xl font-bold" style="color:${s.napWin ? '#f4d37e' : '#8ed0f7'}">
+              ${s.napWin ? (state.isSolo ? '拿破崙獨裁成功！' : '拿破崙方勝利！') : '聯軍防守成功！'}
+            </h2>
+            <div class="text-sm mt-1" style="color:#eef3ef">
+              目標 <strong style="color:#f4d37e">${s.target}</strong> 分 ·
+              拿破崙方取得 <strong style="color:#f4d37e">${s.napGot}</strong> 分 ·
+              聯軍取得 <strong>${s.allyGot}</strong> 分
+            </div>
+            <div class="text-xs mt-1" style="color:${s.humanWon ? '#9de08a' : '#ffaaaa'}">
+              ${s.humanWon ? '恭喜你本局獲勝！' : '本局惜敗，下一局扳回來！'}
+            </div>
+          </div>
+
+          <table class="w-full text-xs sm:text-sm" style="border-collapse:collapse;">
+            <thead>
+              <tr style="color:#aabdb3;border-bottom:1px solid rgba(217,178,95,0.28);">
+                <th class="text-left py-1.5">玩家</th>
+                <th class="text-left py-1.5">身分</th>
+                <th class="text-right py-1.5">取分</th>
+                <th class="text-right py-1.5">本局</th>
+                <th class="text-right py-1.5">總分</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+          ${kittyHtml}
+
+          <div class="flex gap-2 mt-5">
+            <button id="btn-back-menu" class="secondary-btn flex-1">切換人數 / 設定</button>
+            <button id="btn-next-round" class="primary-btn flex-[1.5]">再來一局</button>
+          </div>
+        </div>
+      </div>`;
+
+      document.getElementById('btn-back-menu').addEventListener('click', () => {
+        state.token++;
+        state.phase = 'menu';
+        render();
+      });
+      document.getElementById('btn-next-round').addEventListener('click', () => nextRound());
+      return;
+    }
+
+    // Rules Modal
+    if (state.showRules) {
+      layer.innerHTML = `<div class="modal-backdrop" id="rules-bg">
+        <div class="modal-panel">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="serif-title text-xl font-bold" style="color:var(--brass-bright)">拿破崙規則速覽</h2>
+            <button class="icon-btn" id="btn-close-rules">關閉</button>
+          </div>
+          <div class="space-y-3 text-xs sm:text-sm leading-relaxed" style="color:#e3ebe6">
+            <div>
+              <div class="font-bold mb-0.5" style="color:#f4d37e">1. 發牌與分數牌</div>
+              使用 52 張撲克牌（無鬼牌）。<strong>10、J、Q、K、A</strong> 為分數牌，每張 1 分，共 <strong>20 分</strong>（牌右上角以金點標示）。
+              <br>• <strong>5 人局</strong>：每人 10 張 + 2 張底牌（拿破崙先收底牌再蓋回 2 張，蓋掉的分數牌歸拿破崙方）。
+              <br>• <strong>4 人局</strong>：每人 13 張，無底牌。
+            </div>
+            <div>
+              <div class="font-bold mb-0.5" style="color:#f4d37e">2. 叫牌與王牌</div>
+              從 13 到 20 依序叫牌或 Pass。同張數時花色大小：<strong>♣ 梅花 &lt; ♦ 方塊 &lt; ♥ 紅心 &lt; ♠ 黑桃 &lt; 無將</strong>。最高標者成為「拿破崙」並決定本局王牌花色。若全員 Pass 則重新洗牌。
+            </div>
+            <div>
+              <div class="font-bold mb-0.5" style="color:#f4d37e">3. 秘書牌（暗樁同盟）</div>
+              拿破崙指定一張「秘書牌」，持有者即是同盟「秘書」，但打出此牌前身分隱藏！若指定自己手上的牌則進入「<strong>獨裁模式</strong>（1 打 N，積分雙倍）」。
+            </div>
+            <div>
+              <div class="font-bold mb-0.5" style="color:#f4d37e">4. 出牌與勝負</div>
+              拿破崙先出第一墩。其他玩家<strong>必須跟出引牌花色</strong>；若缺牌可出任意牌（含王牌切牌）。
+              <br>• 目前規則：<strong>${state.bowerRule ? '進階正副王 J（王牌 J > 同色 J > A，且同色 J 視為王牌花色）' : '標準大小（A 最大，2 最小）'}</strong>。
+              <br>• 拿破崙方（拿破崙＋秘書＋底牌）總分 ≥ 叫牌張數即勝出；否則聯軍防守成功！
+            </div>
+            <div>
+              <div class="font-bold mb-0.5" style="color:#f4d37e">5. 計分倍率（零和制）</div>
+              基礎分 = 叫牌張數 − 12（13張=1分、14張=2分…）；20分全拿額外 +2。
+              <br>• 5人局（2打3）：拿破崙 ±2倍、秘書 ±1倍、聯軍各 ∓1倍。
+              <br>• 4人局（2打2）：全員各 ±1倍。
+              <br>• 獨裁局：拿破崙 ±2×(N−1)倍、聯軍各 ∓2倍。
+            </div>
+          </div>
+        </div>
+      </div>`;
+      document.getElementById('btn-close-rules').addEventListener('click', () => { state.showRules = false; renderModals(); });
+      document.getElementById('rules-bg').addEventListener('click', (e) => { if (e.target.id === 'rules-bg') { state.showRules = false; renderModals(); } });
+      return;
+    }
+
+    layer.innerHTML = '';
+  }
+
+  function renderDrawer() {
+    const layer = document.getElementById('drawer-layer');
+    if (!state.showHistory) { layer.innerHTML = ''; return; }
+
+    const items = state.trickHistory.slice().reverse().map(tr => {
+      const playsStr = tr.plays.map(pl => {
+        const isWin = pl.player === tr.winner;
+        const meta = SUIT_META[pl.card.suit];
+        return `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs"
+          style="${isWin ? 'background:rgba(243,213,132,0.22);border:1px solid #f3d584;' : 'background:rgba(255,255,255,0.06);border:1px solid transparent;'}">
+          <span style="color:#cbd6d0">${state.players[pl.player].name}</span>
+          <strong style="color:${meta.red ? '#ff98a0' : '#f4f7f5'}">${cardText(pl.card)}</strong>
+        </span>`;
+      }).join('');
+
+      return `<div class="p-2.5 rounded-xl border" style="background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.08);">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="font-bold" style="color:#f4d37e">第 ${tr.num} 墩（引 ${SUIT_META[tr.leadSuit].sym}）</span>
+          <span style="color:#9de08a">${state.players[tr.winner].name} 贏${tr.pts > 0 ? ` +${tr.pts}分` : ''}</span>
+        </div>
+        <div class="flex flex-wrap gap-1">${playsStr}</div>
+      </div>`;
+    }).join('');
+
+    layer.innerHTML = `<div class="history-drawer">
+      <div class="flex items-center justify-between p-4 border-b" style="border-color:rgba(217,178,95,0.24);">
+        <h3 class="serif-title font-bold text-base" style="color:var(--brass-bright)">本局出牌紀錄</h3>
+        <button class="icon-btn" id="btn-close-hist">關閉</button>
+      </div>
+      <div class="p-3 space-y-2 overflow-y-auto flex-1">
+        ${items || '<div class="text-xs text-center py-8" style="color:#9fb2a8">尚未有已完成的牌墩</div>'}
+      </div>
+    </div>`;
+    document.getElementById('btn-close-hist').addEventListener('click', () => {
+      state.showHistory = false;
+      renderDrawer();
+    });
+  }
+
+  function render() {
+    renderHeader();
+    renderBanner();
+    renderSeats();
+    renderTrick();
+    renderActionDock();
+    renderPlayerHand();
+    renderModals();
+    renderDrawer();
+  }
+
+  /* =========================================================
+     GLOBAL CONTROLS
+     ========================================================= */
+  document.getElementById('btn-speed').addEventListener('click', () => {
+    state.speedIdx = (state.speedIdx + 1) % SPEED_PRESETS.length;
+    renderHeader();
+  });
+  document.getElementById('btn-sound').addEventListener('click', () => {
+    sfx.enabled = !sfx.enabled;
+    if (sfx.enabled) sfx.playBid();
+    renderHeader();
+  });
+  document.getElementById('btn-history').addEventListener('click', () => {
+    state.showHistory = !state.showHistory;
+    renderDrawer();
+  });
+  document.getElementById('btn-rules').addEventListener('click', () => {
+    state.showRules = true;
+    renderModals();
+  });
+  document.getElementById('btn-menu').addEventListener('click', () => {
+    state.token++;
+    state.showHistory = false;
+    state.showRules = false;
+    state.phase = 'menu';
+    render();
+  });
+  window.addEventListener('resize', () => {
+    if (state.phase !== 'menu') renderPlayerHand();
+  });
+
+  // Boot to setup menu
+  render();
+})();
+</script>
+</body>
+</html>
