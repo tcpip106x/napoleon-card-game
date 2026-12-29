@@ -230,7 +230,7 @@
     background: rgba(252, 250, 244, 0.96);
     color: #1d262b;
     box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
-    animation: popIn 0.18s ease-out;
+    animation: bubblePop 0.18s ease-out;
     white-space: nowrap;
   }
   .seat-bubble.is-pass {
@@ -487,11 +487,12 @@
   .action-dock {
     position: absolute;
     left: 50%;
-    top: 43%;
-    transform: translate(-50%, -50%);
+    bottom: 18px;
+    top: auto;
+    transform: translateX(-50%);
     z-index: 40;
     width: min(94vw, 480px);
-    max-height: calc(100% - 24px);
+    max-height: calc(100% - 138px);
     overflow-y: auto;
     background: var(--panel-bg);
     border: 1.5px solid var(--panel-border);
@@ -499,7 +500,7 @@
     padding: 14px 16px;
     box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62);
     backdrop-filter: blur(12px);
-    animation: popIn 0.2s ease-out;
+    animation: dockPop 0.2s ease-out;
   }
 
   .kitty-dock {
@@ -598,11 +599,11 @@
   }
   .secondary-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16); }
 
-  /* Banner toast at center-top of stage */
+  /* Banner toast at center-bottom of stage (above player strip, clear of top AI seats) */
   .phase-banner {
     position: absolute;
     left: 50%;
-    top: 10px;
+    bottom: 8px;
     transform: translateX(-50%);
     z-index: 35;
     padding: 5px 14px;
@@ -658,6 +659,14 @@
     from { opacity: 0; transform: translate(-50%, -46%) scale(0.95); }
     to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   }
+  @keyframes dockPop {
+    from { opacity: 0; transform: translate(-50%, 10px) scale(0.97); }
+    to { opacity: 1; transform: translateX(-50%) scale(1); }
+  }
+  @keyframes bubblePop {
+    from { opacity: 0; transform: scale(0.88); }
+    to { opacity: 1; transform: scale(1); }
+  }
   @keyframes fadeIn {
     from { opacity: 0; }
     to { opacity: 1; }
@@ -687,7 +696,8 @@
     .avatar { width: 28px; height: 28px; font-size: 12px; }
     .pcard { --cw: 58px; --ch: 84px; padding: 3px 4px; }
     .hand-wrap { padding: 2px 4px 8px; }
-    .action-dock { padding: 12px 13px; }
+    .action-dock { padding: 12px 13px; bottom: 10px; max-height: calc(100% - 118px); }
+    .phase-banner { bottom: 4px; }
     .trick-card-holder .pcard { --cw: 54px; --ch: 76px; }
   }
 </style>
@@ -2022,13 +2032,16 @@
     let msg = '';
     if (state.phase === 'bidding') {
       const who = state.players[state.turn];
-      msg = who.isHuman ? '輪到你叫牌（13～20），或選擇 Pass' : `${who.name} 思考叫牌中…`;
+      if (who.isHuman) { el.classList.add('hidden'); return; }
+      msg = `${who.name} 思考叫牌中…`;
     } else if (state.phase === 'kitty') {
       const nap = state.players[state.napoleon];
-      msg = nap.isHuman ? '請從手牌選擇 2 張蓋回底牌（底牌分數歸拿破崙方）' : `${nap.name} 正在整理底牌…`;
+      if (nap.isHuman) { el.classList.add('hidden'); return; }
+      msg = `${nap.name} 正在整理底牌…`;
     } else if (state.phase === 'secretary') {
       const nap = state.players[state.napoleon];
-      msg = nap.isHuman ? '請指定 1 張秘書牌（同盟牌）' : `${nap.name} 正在指定秘書牌…`;
+      if (nap.isHuman) { el.classList.add('hidden'); return; }
+      msg = `${nap.name} 正在指定秘書牌…`;
     } else if (state.phase === 'playing') {
       const who = state.players[state.turn];
       if (who.isHuman) {
